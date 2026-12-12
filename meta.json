@@ -1,0 +1,41 @@
+{
+"K": 12.0,
+"REG": 0.2,
+"c": 230,
+"d0": "1888-01-01",
+"lastDate": "2026-10-12",
+"Tmodern": 2.873,
+"offsets": {
+"eng": 17,
+"esp": 25,
+"ita": 14,
+"fra": 4,
+"ger": 57
+},
+"brier": 0.14763,
+"firstSeason": {
+"eng": 1888,
+"esp": 1928,
+"ger": 1963,
+"ita": 1929,
+"fra": 1933
+},
+"lastSeason": 2026,
+"leagues": {
+"eng": "English top flight",
+"esp": "La Liga",
+"ger": "Bundesliga",
+"ita": "Serie A",
+"fra": "Ligue 1"
+},
+"nclubs": 2804,
+"ngames": 690584,
+"nations": {
+"HFA": 100,
+"d0": "1872-01-01",
+"games": 48495,
+"lastDate": "2026-11-17",
+"teams": 224,
+"Tmodern": 2.723
+}
+}

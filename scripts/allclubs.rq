@@ -1,0 +1,7 @@
+SELECT ?club ?country ?en ?native ?links WHERE {
+  VALUES ?country { wd:Q145 wd:Q21 wd:Q25 wd:Q29 wd:Q183 wd:Q38 wd:Q142 wd:Q235 }
+  ?club wdt:P31 wd:Q476028 ; wdt:P17 ?country ; wikibase:sitelinks ?links .
+  FILTER(?links >= 3)
+  OPTIONAL { ?club rdfs:label ?en FILTER(lang(?en)="en") }
+  OPTIONAL { ?club rdfs:label ?native FILTER(lang(?native) IN ("de","es","it","fr")) }
+}

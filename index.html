@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cross-Era Soccer Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Same look as the Cross-Era NFL and CFB simulators: a stadium scoreboard for a game that never happened */
+:root{color-scheme:light dark;--bg:light-dark(#f3f2ee,#101214);--card:light-dark(#ffffff,#181b1f);--ink:light-dark(#16181b,#eceae4);--mute:light-dark(#5d6168,#9a9fa6);--line:light-dark(#dcdad3,#2a2e34);--board:#15171a;--bink:#f5f3ec;--a:#9e1b32;--b:#555;--acc:light-dark(#b4560b,#f0a04b);--c1:light-dark(#257de0,#338ced);--c2:light-dark(#f47230,#e76624);--c3:light-dark(#00b894,#00a888);--draw:#8a8f98}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,.num{font-family:"Barlow Condensed",Barlow,sans-serif}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 6px;text-wrap:balance;font-weight:700}
+h2{font-size:28px;line-height:1.1;margin:0 0 12px;font-weight:600}
+.lede{color:var(--mute);margin:0;max-width:68ch}
+.tabs{display:flex;flex-wrap:wrap;gap:2px 4px;margin-top:16px;border-bottom:2px solid var(--line)}
+.tabs a{font:600 17px "Barlow Condensed";color:var(--mute);text-decoration:none;padding:7px 11px;border-bottom:3px solid transparent;margin-bottom:-2px;min-height:38px;white-space:nowrap;border-radius:4px 4px 0 0}
+.tabs a:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.tabs a[aria-current=page]{color:var(--ink);border-color:var(--acc)}
+.pick{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:end;margin-top:22px}
+.side{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:8px;border-top:6px solid var(--a);background:var(--card);padding:12px;border-radius:6px}
+.side.b{border-color:var(--b)}
+.vs{font:600 22px "Barlow Condensed";color:var(--mute);padding-bottom:20px}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:3px}
+select,button,input[type=number],input.search{font:inherit;font-size:16px;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px;width:100%}
+button{cursor:pointer;width:auto;font-weight:600}
+select:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.opts{display:flex;flex-wrap:wrap;gap:16px;margin-top:14px;align-items:end}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--card)}
+.seg button{border:0;border-radius:0;min-height:40px;font-weight:500;padding:0 12px;background:transparent}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.presets button{min-height:36px;font-size:14px;font-weight:500;border-radius:20px;padding:0 14px}
+.board{background:var(--board);color:var(--bink);border-radius:10px;overflow:hidden;margin-top:22px;box-shadow:0 14px 30px -18px #000}
+.teams{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.tm{padding:clamp(16px,3vw,28px);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}
+.tm.a{background:linear-gradient(160deg,var(--a),color-mix(in srgb,var(--a) 70%,#000))}
+.tm.b{background:linear-gradient(200deg,var(--b),color-mix(in srgb,var(--b) 70%,#000));grid-template-columns:auto minmax(0,1fr);text-align:right}
+.tm.b .sc{order:-1}
+.yr{font:600 20px "Barlow Condensed";opacity:.85}
+.nm{font:700 clamp(26px,4vw,40px)/1 "Barlow Condensed";text-wrap:balance;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.rec{font-size:14px;opacity:.9;margin-top:4px}
+.sc{font:700 clamp(56px,10vw,104px)/.9 "Barlow Condensed";font-variant-numeric:tabular-nums;text-shadow:0 3px 0 rgba(0,0,0,.35)}
+.odds{padding:16px clamp(16px,3vw,28px) 20px}
+.bar{display:flex;height:16px;border-radius:8px;overflow:hidden;background:#333}
+.bar i{display:block;height:100%;transition:width .5s}
+.oddrow{display:flex;justify-content:space-between;font:600 26px "Barlow Condensed";margin-top:6px;gap:8px}
+.oddrow small{font:500 15px Barlow;color:#a9adb3;align-self:center;text-align:center}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:#2b2e33;border-top:1px solid #2b2e33}
+.facts.six{grid-template-columns:repeat(6,minmax(0,1fr))}
+.facts div{background:var(--board);padding:12px 16px}
+.facts b{display:block;font:600 24px "Barlow Condensed";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.facts span{font-size:13px;color:#a9adb3}
+.thead{padding:18px clamp(16px,3vw,28px);font:700 clamp(26px,4vw,38px)/1.05 "Barlow Condensed";border-left:10px solid var(--a)}
+.thead small{display:block;font:500 15px Barlow;color:#a9adb3;margin-top:4px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;margin-top:26px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px}
+.fig{position:relative;min-height:280px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.efig{height:420px}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:13px;color:var(--mute);font-weight:600}
+th:first-child,td:first-child,td.l,th.l{text-align:left;white-space:normal}
+th[data-k]{cursor:pointer}th[data-k]:hover{color:var(--ink)}
+.scroll{overflow-x:auto}
+.click tbody tr{cursor:pointer}
+.click tbody tr:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+tr.sel{background:color-mix(in srgb,var(--acc) 18%,transparent)}
+tr.me{font-weight:700}
+.method{max-width:72ch}.method p{margin:0 0 12px}
+#status{color:var(--mute);margin-top:18px}
+.ectl{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-top:22px}
+.ectl .grow{flex:1 1 240px}
+.ectl .sm{flex:0 0 110px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;min-height:40px}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:22px;padding:0 4px 0 10px;min-height:40px;font-weight:600}
+.chip i{width:14px;height:14px;border-radius:50%;display:inline-block}
+.chip button{border:0;background:transparent;min-height:36px;width:36px;padding:0;font-size:20px;line-height:1;color:var(--mute)}
+.tip{position:absolute;pointer-events:none;background:var(--board);color:var(--bink);font-size:14px;line-height:1.35;padding:8px 10px;border-radius:6px;max-width:300px;box-shadow:0 6px 18px -8px #000;z-index:2}
+td.w{color:light-dark(#1d7a3e,#6fd394);font-weight:700}
+td.lo{color:light-dark(#b42318,#ff8a80);font-weight:700}
+td.dr{color:var(--mute);font-weight:700}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
+.trophy{color:#c9a227}
+a{color:var(--acc)}
+.axis text{fill:var(--mute);font-size:12px;font-family:Barlow}
+.axis line,.grid line{stroke:var(--line)}
+footer{color:var(--mute);font-size:13px}
+.lk{color:inherit;text-decoration:underline dotted;text-underline-offset:3px}
+.tlk{color:inherit;text-decoration:none}.tlk:hover{text-decoration:underline}
+.clist{display:flex;flex-wrap:wrap;gap:6px}.clist a{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:16px;padding:2px 10px;text-decoration:none;color:var(--ink);font-size:14px;background:var(--card)}.clist a:hover{border-color:var(--acc)}
+.mapfig{position:relative;border:1px solid var(--line);border-radius:8px;background:var(--card);overflow:hidden}
+.mapfig svg{width:100%;height:auto;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin-top:8px}
+.kicker{font:600 13px Barlow;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.badge{display:inline-block;font:600 12px Barlow;padding:1px 6px;border-radius:10px;background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--ink);margin-left:6px;vertical-align:1px}
+.slider{display:flex;gap:10px;align-items:center;margin-top:12px}.slider input{flex:1}
+@media(max-width:760px){.pick,.teams,.grid2{grid-template-columns:minmax(0,1fr)}.vs{padding:0;text-align:center}.tm.b{grid-template-columns:minmax(0,1fr) auto;text-align:left}.tm.b .sc{order:0}.facts,.facts.six{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}.efig{height:320px}}
+</style>
+<script>/* bump DATA_V whenever a .json data file changes, so browsers fetch the new copy */
+const DATA_V='20261212b';</script>
+</head>
+<body>
+<header class="band" style="padding-bottom:0"><div class="wrap">
+<h1 id="h1">Any team, any season, one pitch</h1>
+<p class="lede" id="lede"></p>
+<nav class="tabs" aria-label="Views"><a href="#sim">Head to head</a><a href="#elo">Elo by team</a><a href="#team">Team history</a><a href="#season">Season</a><a href="#managers">Managers</a><a href="#stadiums">Stadiums</a><a href="#rivalries">Rivalries</a><a href="#fanbase">Fanbase</a><a href="#ratings">TV ratings</a><a href="#titles">Titles</a><a href="#upsets">Upsets</a></nav>
+</div></header>
+
+<!-- ============ HEAD TO HEAD ============ -->
+<main class="band" style="padding-top:0" id="vSim"><div class="wrap">
+<div class="opts" style="margin-top:22px"><div><label>Teams</label><div class="seg" id="simMode"><button data-v="c" aria-pressed="true">Clubs</button><button data-v="n" aria-pressed="false">National teams</button></div></div></div>
+<div class="pick">
+  <div class="side a"><div><label for="tA">Team A</label><select id="tA"></select></div><div><label for="yA">Season</label><select id="yA"></select></div></div>
+  <div class="vs">vs</div>
+  <div class="side b"><div><label for="tB">Team B</label><select id="tB"></select></div><div><label for="yB">Season</label><select id="yB"></select></div></div>
+</div>
+<div class="opts">
+  <div><label>Venue</label><div class="seg" id="site"><button data-v="n" aria-pressed="true">Neutral</button><button data-v="a" aria-pressed="false">A at home</button><button data-v="b" aria-pressed="false">B at home</button></div></div>
+  <div id="modelBox"><label>Model</label><div class="seg" id="model"><button data-v="blend" aria-pressed="true">Blend</button><button data-v="goals" aria-pressed="false">Goals</button><button data-v="elo" aria-pressed="false">Elo</button></div></div>
+  <div><label>Scoring</label><div class="seg" id="env"><button data-v="m" aria-pressed="true">Today’s</button><button data-v="a" aria-pressed="false">A’s era</button><button data-v="b" aria-pressed="false">B’s era</button></div></div>
+  <div><label>Format</label><div class="seg" id="fmt"><button data-v="l" aria-pressed="true">League game</button><button data-v="k" aria-pressed="false">Knockout</button></div></div>
+  <button id="again">Simulate again</button>
+</div>
+<div class="presets" id="presets"></div>
+<p id="status">Loading ratings…</p>
+<section class="board" id="board" hidden aria-live="polite">
+  <div class="teams">
+    <div class="tm a"><div><div class="yr" id="yrA"></div><div class="nm" id="nmA"></div><div class="rec" id="coA"></div><div class="rec" id="recA"></div></div><div class="sc num" id="scA"></div></div>
+    <div class="tm b"><div><div class="yr" id="yrB"></div><div class="nm" id="nmB"></div><div class="rec" id="coB"></div><div class="rec" id="recB"></div></div><div class="sc num" id="scB"></div></div>
+  </div>
+  <div class="odds"><div class="bar"><i id="barA"></i><i id="barD"></i><i id="barB"></i></div>
+  <div class="oddrow"><span id="pA"></span><small id="pD"></small><span id="pB"></span></div></div>
+  <div class="facts"><div><b id="fXg"></b><span>Expected goals</span></div><div><b id="fTop"></b><span id="fTopL">Most likely score</span></div><div><b id="fBig"></b><span>Win by 3+ (A / B)</span></div><div><b id="fX"></b><span id="fXL">Both teams score</span></div></div>
+</section>
+<div class="grid2" id="detail" hidden>
+  <div class="card"><h2>How the 10,000 games ended</h2><div class="fig" id="hist"><svg id="hsvg" role="img" aria-label="Histogram of goal differences"></svg><div class="tip" id="histTip" hidden></div></div><p class="note" id="histNote"></p>
+  <h2 style="margin-top:18px;font-size:22px">Most common scores</h2><div class="scroll"><table id="scores"></table></div></div>
+  <div class="card"><h2>Tale of the tape</h2><div class="scroll"><table id="tape"></table></div>
+  <p class="note" id="tapeNote"></p></div>
+</div>
+<section style="margin-top:34px" class="card">
+  <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:end"><h2 style="margin:0" id="bestH">Best team-seasons</h2>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><div id="bestLgBox"><label for="bestLg">League</label><select id="bestLg" style="width:auto"></select></div><div><label for="bestEra">Seasons</label><select id="bestEra" style="width:auto"></select></div></div></div>
+  <p class="note" style="margin:0 0 10px" id="bestNote"></p>
+  <div class="scroll"><table class="click" id="best"></table></div>
+  <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button id="toA">Load into A</button><button id="toB">Load into B</button><span class="note" id="selNote" style="align-self:center;margin:0"></span></div>
+</section>
+<section class="method" style="margin-top:34px">
+  <h2>How it works, and what it can't know</h2>
+  <p><b>Elo, across Europe.</b> Every club in every European top flight in the data (about <span id="mClubs"></span> clubs and <span id="mGames"></span> games since 1888), plus the European Cup / Champions League and the Fairs Cup / UEFA Cup / Europa League, goes into one Elo. That is how a Ligue 1 side is measured against a Serie A side: through their European games. <span id="mK"></span> Promoted clubs come in at the level of the clubs they replaced, and each summer every club drifts a fifth of the way back to its league's average.</p>
+  <p><b>Era adjustment.</b> The big five leagues have pulled away from the rest of Europe since the 1960s, so their raw Elo has risen. For comparisons across eras the simulator uses <i>era Elo</i>: a club's rating minus the average of the five leagues that season, plus 1500. 1500 is an average big-five club of that season.</p>
+  <p><b>Goals model.</b> For each league season every club gets an attack and a defence rating from its goals for and against, adjusted for opponents and home field, turned into an Elo-like number on the same scale. <i>Blend</i> averages it with era Elo.</p>
+  <p><b>The simulation.</b> The rating gap sets each side's share of the goals (<span id="mC"></span> Elo per unit of log goal ratio, fitted to every big-five game since 1950); the total comes from the scoring setting: today's big-five average (<span id="mT"></span> goals a game), or either team's league that season. Goals are drawn from Poisson distributions. A knockout draw goes to 30 minutes of extra time, then a coin-flip shootout.</p>
+  <p><b>The big caveat.</b> Every rating measures a team against its own league (and Europe) that season. Comparing eras assumes an average big-five club stayed equally good, which misses professionalism, tactics, sports science, money and everything else. <span id="thru"></span></p>
+</section>
+</div></main>
+
+<!-- ============ ELO ============ -->
+<main class="band" style="padding-top:0" id="vElo" hidden><div class="wrap">
+<div class="opts" style="margin-top:22px"><div><label>Teams</label><div class="seg" id="eMode"><button data-v="c" aria-pressed="true">Clubs</button><button data-v="n" aria-pressed="false">National teams</button></div></div>
+<div id="eAdjBox"><label>Rating</label><div class="seg" id="eAdj"><button data-v="raw" aria-pressed="true">Elo</button><button data-v="era" aria-pressed="false">Era Elo</button></div></div></div>
+<div class="ectl">
+  <div class="grow"><label for="eTeam">Add a team (up to 3)</label><select id="eTeam"></select></div>
+  <button id="eAdd">Add</button>
+  <div class="sm"><label for="eFrom">From</label><select id="eFrom"></select></div>
+  <div class="sm"><label for="eTo">To</label><select id="eTo"></select></div>
+</div>
+<div class="presets" id="ePresets"></div>
+<div class="chips" id="chips"></div>
+<div class="card" style="margin-top:12px">
+  <div class="fig efig" id="efig"><svg id="esvg" role="img" aria-label="Elo rating over time"></svg><div class="tip" id="etip" hidden></div></div>
+  <p class="note" id="eNote"></p>
+</div>
+<div class="card" style="margin-top:20px"><div class="scroll"><table id="eleg"></table></div></div>
+<div class="card" style="margin-top:20px" id="lgStrCard"><h2>How strong is each league?</h2>
+  <div class="fig" style="height:340px"><svg id="lgsvg" role="img" aria-label="Average Elo of each league by season"></svg><div class="tip" id="lgtip" hidden></div></div>
+  <p class="note">Average Elo of each league's clubs at the end of each season, on the Europe-wide scale. Before 1955 there were no European cups to compare leagues, so each league's level then is set from its first decade of European games (see the README).</p></div>
+</div></main>
+
+<!-- ============ TEAM ============ -->
+<main class="band" style="padding-top:0" id="vTeam" hidden><div class="wrap">
+<div class="ectl"><div><label>Teams</label><div class="seg" id="hMode"><button data-v="c" aria-pressed="true">Clubs</button><button data-v="n" aria-pressed="false">National teams</button></div></div><div class="grow" style="flex:0 1 360px"><label for="hTeam">Team</label><select id="hTeam"></select></div></div>
+<section class="board" style="margin-top:16px"><div class="thead" id="hHead"></div><div class="facts six" id="hFacts"></div></section>
+<div class="card" style="margin-top:20px" id="hTitlesCard"><h2>Honours</h2><div id="hTitles" class="clist"></div></div>
+<div class="card" style="margin-top:20px"><h2>Season by season</h2><p class="note" style="margin:0 0 8px">Tap a season to open its games.</p><div class="scroll"><table class="click" id="hTbl"></table></div></div>
+</div></main>
+
+<!-- ============ SEASON ============ -->
+<main class="band" style="padding-top:0" id="vSeason" hidden><div class="wrap">
+<div class="ectl"><div><label>Teams</label><div class="seg" id="sMode"><button data-v="c" aria-pressed="true">Clubs</button><button data-v="n" aria-pressed="false">National teams</button></div></div><div class="grow" style="flex:0 1 340px"><label for="sTeam">Team</label><select id="sTeam"></select></div><div class="sm"><label for="sYear">Season</label><select id="sYear"></select></div><button id="sPrev" aria-label="Previous season">◀</button><button id="sNext" aria-label="Next season">▶</button><button id="sSim">Simulate this team</button></div>
+<section class="board" style="margin-top:16px"><div class="thead" id="sHead"></div><div class="facts six" id="sFacts"></div></section>
+<div class="card" style="margin-top:20px"><h2>Games</h2><div class="scroll"><table id="sTbl"></table></div><p class="note">Win / draw chance is the team's pregame chance from both teams' Elo going in, with home field. Elo ± is the change after the game.</p></div>
+<div class="card" style="margin-top:20px" id="stCard"><h2>Table</h2><p class="note" style="margin:0 0 8px" id="stNote"></p><div class="scroll"><table class="click" id="stTbl"></table></div></div>
+</div></main>
+
+<!-- ============ MANAGERS ============ -->
+<main class="band" style="padding-top:0" id="vMgr" hidden><div class="wrap">
+<div class="ectl"><div class="grow" style="flex:0 1 420px"><label for="mIn">Find a manager</label><input id="mIn" class="search" list="mList" placeholder="Type a name, e.g. Arrigo Sacchi" autocomplete="off"><datalist id="mList"></datalist></div><div class="grow" style="flex:0 1 300px"><label for="mClub">Or a club's managers</label><select id="mClub"></select></div></div>
+<section class="board" style="margin-top:16px" id="mBoard" hidden><div class="thead" id="mHead"></div><div class="facts six" id="mFacts"></div></section>
+<div class="card" style="margin-top:20px" id="mStopsCard" hidden><h2 id="mStopsH">Spells in charge</h2><div class="scroll"><table class="click" id="mStops"></table></div><p class="note">Records count league and European games of the big-five club. Era Elo is the club's average going into his games. Tap a row for that season.</p></div>
+<div class="card" style="margin-top:20px"><div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:end"><h2 style="margin:0">Every manager</h2><div style="display:flex;gap:10px"><div><label for="mLg">League</label><select id="mLg" style="width:auto"></select></div><div><label for="mMin">Show</label><select id="mMin" style="width:auto"><option value="200">200+ games</option><option value="100" selected>100+ games</option><option value="38">38+ games</option><option value="0">Everyone</option></select></div></div></div><p class="note" style="margin:0 0 8px">Tap a column to sort, a row to open the manager. Titles are league titles won in seasons that ended during his spell, and European Cups won in his spell.</p><div class="scroll" style="max-height:640px;overflow-y:auto"><table class="click" id="mTbl"></table></div></div>
+</div></main>
+
+<!-- ============ STADIUMS ============ -->
+<main class="band" style="padding-top:0" id="vStad" hidden><div class="wrap">
+<div class="ectl"><div class="grow" style="flex:0 1 300px"><label for="stTeam">Club</label><select id="stTeam"></select></div><div><label for="stLg">League</label><select id="stLg" style="width:auto"></select></div><div class="sm"><label for="stFrom">From</label><select id="stFrom"></select></div><div class="sm"><label for="stTo">To</label><select id="stTo"></select></div></div>
+<div class="grid2"><div class="mapfig" id="stMapFig"><svg id="stMap" viewBox="0 0 800 760" role="img" aria-label="Map of stadiums"></svg><div class="tip" id="stTip" hidden></div></div>
+<div class="card" id="stDetail"><h2>Pick a stadium</h2><p class="note" id="stMapNote">Each dot is a home ground, sized by home league games and coloured by the club that played there longest. Tap one.</p></div></div>
+<div class="card" style="margin-top:20px"><h2>Grounds</h2><p class="note" style="margin:0 0 8px">Home edge is goals per game better than the two clubs' Elo predicted on a neutral field. League games only; Wikidata names each club's grounds and the years it used them.</p><div class="scroll" style="max-height:560px;overflow-y:auto"><table class="click" id="stTable"></table></div></div>
+<div class="card" style="margin-top:20px"><h2>Home advantage, season by season</h2><div class="fig" style="height:320px"><svg id="stChart" role="img" aria-label="Home advantage by season"></svg><div class="tip" id="stChartTip" hidden></div></div><p class="note">Share of points won by the home side in each league season (2 for a win, 1 for a draw). The 2020–21 dip is the season played behind closed doors.</p></div>
+</div></main>
+
+<!-- ============ RIVALRIES ============ -->
+<main class="band" style="padding-top:0" id="vRiv" hidden><div class="wrap">
+<div class="ectl"><div class="grow" style="flex:0 1 300px"><label for="rvA">Club</label><select id="rvA"></select></div><div class="grow" style="flex:0 1 300px"><label for="rvB">Against</label><select id="rvB"></select></div><button id="rvGo">Show the series</button></div>
+<section class="board" style="margin-top:16px" id="rvBoard" hidden><div class="thead" id="rvHead"></div><div class="facts six" id="rvFacts"></div></section>
+<div class="grid2" id="rvDetail" hidden><div class="card"><h2>Series lead, game by game</h2><div class="fig" style="height:300px"><svg id="rvChart" role="img" aria-label="Series lead"></svg><div class="tip" id="rvTip" hidden></div></div><p class="note">Wins minus losses for the first club, after each meeting.</p></div>
+<div class="card"><h2>By decade</h2><div class="scroll"><table id="rvDec"></table></div><h2 style="margin-top:16px;font-size:22px">Biggest upsets</h2><div class="scroll"><table id="rvUp"></table></div></div></div>
+<div class="card" style="margin-top:20px" id="rvGamesCard" hidden><h2>Every meeting</h2><div class="scroll" style="max-height:520px;overflow-y:auto"><table id="rvGames"></table></div></div>
+<div class="card" style="margin-top:20px"><div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:end"><h2 style="margin:0">Rivalries</h2><div><label for="rvSort">Sort</label><select id="rvSort" style="width:auto"><option value="g">Most meetings</option><option value="e">Most even</option><option value="n">Name</option></select></div></div><p class="note" style="margin:0 0 8px" id="rvNote">Named rivalries from Wikidata, plus well-known derbies it lacks. Loading the games…</p><div class="scroll"><table class="click" id="rvList"></table></div></div>
+</div></main>
+
+<!-- ============ FANBASE ============ -->
+<main class="band" style="padding-top:0" id="vFan" hidden><div class="wrap">
+<div class="ectl"><div class="sm"><label for="fnYear">Season</label><select id="fnYear"></select></div><div class="grow" style="flex:0 1 300px"><label for="fnTeam">Shade one club</label><select id="fnTeam"></select></div><button id="fnPlay">▶ Play</button></div>
+<div class="grid2"><div class="mapfig"><svg id="fnMap" viewBox="0 0 800 760" role="img" aria-label="Map of each region's favourite club"></svg><div class="tip" id="fnTip" hidden></div></div>
+<div class="card"><h2 id="fnRankH">Biggest followings</h2><div class="scroll" style="max-height:640px;overflow-y:auto"><table class="click" id="fnRank"></table></div><p class="note" id="fnNote"></p></div></div>
+<section class="method" style="margin-top:26px"><h2>A model, not a survey</h2>
+<p>No openly licensed survey says where each club's supporters live, so this is a model built from where clubs play and how they have done. Each of Europe's 800 NUTS-3 regions in the five countries (England and Wales for the English league) splits its people among the clubs of its country's league: part by distance to each club's ground, weighted by the club's pull, and part nationally, by pull alone. A club's pull grows with its titles, top-four finishes, European Cups and seasons in the top flight, each fading with time, so the 1890s map belongs to Preston, Aston Villa and Sunderland and today's to the modern giants. Clubs out of the top flight keep a fading following for 30 seasons. Population is the 2019 count for every season. Lower-league clubs are not in the data, so their fans are missing. Every setting is a judgment, listed in the README.</p></section>
+</div></main>
+
+<!-- ============ TV RATINGS ============ -->
+<main class="band" style="padding-top:0" id="vRat" hidden><div class="wrap">
+<div class="ectl"><div><label for="tvC">Country</label><select id="tvC" style="width:auto"></select></div></div>
+<div class="card" style="margin-top:20px"><h2>The biggest audiences</h2><div class="fig" style="height:360px"><svg id="tvChart" role="img" aria-label="Biggest football TV audiences by year"></svg><div class="tip" id="tvTip" hidden></div></div><p class="note">Each dot is one broadcast, by year and audience in millions. Figures are the national ratings measurements each country's list cites (BARB in the UK, AGF/GfK in Germany, Médiamétrie in France, Kantar in Spain, Numeris in Canada), as quoted on Wikipedia.</p></div>
+<div class="card" style="margin-top:20px"><div class="scroll"><table id="tvTbl"></table></div><p class="note">From English Wikipedia's lists of most-watched television broadcasts (CC BY-SA 4.0): football entries only, so a country's list shows only matches that made its all-time top list. Italy's list has no football entries.</p></div>
+</div></main>
+
+<!-- ============ TITLES ============ -->
+<main class="band" style="padding-top:0" id="vTit" hidden><div class="wrap">
+<div class="ectl"><div><label for="tiK">Competition</label><select id="tiK" style="width:auto"></select></div><div><label>Sort</label><div class="seg" id="tiSort"><button data-v="y" aria-pressed="true">By season</button><button data-v="e" aria-pressed="false">By era Elo</button></div></div></div>
+<div class="grid2"><div class="card"><h2 id="tiH">Champions</h2><div class="scroll" style="max-height:760px;overflow-y:auto"><table class="click" id="tiTbl"></table></div><p class="note" id="tiNote"></p></div>
+<div class="card"><h2>Most titles</h2><div class="scroll"><table class="click" id="tiCount"></table></div></div></div>
+</div></main>
+
+<!-- ============ UPSETS ============ -->
+<main class="band" style="padding-top:0" id="vUp" hidden><div class="wrap">
+<div class="ectl"><div><label>Teams</label><div class="seg" id="uMode"><button data-v="c" aria-pressed="true">Clubs</button><button data-v="n" aria-pressed="false">National teams</button></div></div><div><label for="uKind">Games</label><select id="uKind" style="width:auto"></select></div><div><label for="uSpan">Since</label><select id="uSpan" style="width:auto"><option value="0">All years</option><option value="1945">1945</option><option value="1992">1992</option><option value="2010">2010</option></select></div><div class="grow" style="flex:0 1 300px"><label for="uTeam">Team</label><select id="uTeam"></select></div></div>
+<div class="card" style="margin-top:20px"><h2>The 100 biggest upsets</h2><div class="scroll"><table id="uTbl"></table></div><p class="note">Ranked by the winner's pregame chance of winning, from both teams' Elo with home field. Draws don't count. Early English football had the widest gaps between clubs and the biggest home advantage, so its upsets top the all-time list; pick a later start to see others.</p></div>
+<div class="card" style="margin-top:20px" id="uChartCard"><h2>How often the underdog wins</h2><div class="fig" style="height:300px"><svg id="uChart" role="img" aria-label="Underdog win share by season"></svg><div class="tip" id="uTip" hidden></div></div><p class="note">Share of decided league games won by the side Elo gave under a 50% chance, by season, all five leagues.</p></div>
+</div></main>
+
+<footer class="band"><div class="wrap">
+<p>Club results: <a href="https://github.com/schochastics/football-data">Soccerverse</a> by David Schoch (ODC-BY 1.0) and <a href="https://github.com/openfootball">openfootball</a> (CC0). Internationals: <a href="https://github.com/martj42/international_results">martj42/international_results</a> (CC0). Managers, grounds and rivalries: <a href="https://www.wikidata.org">Wikidata</a> (CC0). Regions: Eurostat GISCO (© EuroGeographics for the administrative boundaries); population: Eurostat (CC BY 4.0). TV audiences: Wikipedia (CC BY-SA 4.0). Sources and method in the <a href="https://github.com/zachzc3/soccer-cross-era-sim">README</a>. Companion to the <a href="https://zachzc3.github.io/nfl-cross-era-sim/">NFL</a> and <a href="https://zachzc3.github.io/cfb-cross-era-sim/">college football</a> simulators.</p>
+</div></footer>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const J=f=>fetch(f+'?v='+DATA_V).then(r=>{if(!r.ok)throw new Error(f+' '+r.status);return r.json()});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pct=x=>(x*100).toFixed(x>.995||x<.005?1:0)+'%';
+const fmtE=x=>Math.round(x);
+const loadScript=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+const LGN={eng:'England',esp:'La Liga',ger:'Bundesliga',ita:'Serie A',fra:'Ligue 1'};
+const LGS={eng:'English top flight',esp:'La Liga',ger:'Bundesliga',ita:'Serie A',fra:'Ligue 1'};
+const LGC={eng:'#c8102e',esp:'#f1b600',ger:'#555',ita:'#008c45',fra:'#1f4e9e'};
+const COMP=['League','European Cup','UEFA Cup'];
+const COMPS=['','EC','UC'];
+const PENS={'1|1983':'Liverpool','1|1985':'FCSB','1|1990':'Crvena zvezda','1|1995':'Juventus','1|2000':'Bayern Munich','1|2002':'AC Milan','1|2004':'Liverpool','2|2006':'Sevilla','1|2007':'Manchester United','1|2011':'Chelsea','2|2013':'Sevilla','1|2015':'Real Madrid','2|2020':'Villarreal','2|2021':'Eintracht Frankfurt','2|2022':'Sevilla','1|2025':'Paris Saint-Germain'};
+// national teams shown under their name of the time
+const NAMEYR={Russia:[[1924,1991,'Soviet Union']],Germany:[[1949,1990,'West Germany']]};
+let M,CL,NA=null,MG=null,SDM=null,RVD=null,FBD=null,TVD=null,UPD=null;
+const GL={};           // league -> games
+let NT=0;
+const SX={},YRS={},TIX={};   // club season rows, seasons per club, club index by id
+const NX={},NYRS={},NIX={};  // nation-year rows, years per nation, nation index by id
+const D0=Date.UTC(1888,0,1),ND0=Date.UTC(1872,0,1);
+const dayDate=(n,base=D0)=>new Date(base+n*864e5);
+const fmtDate=(n,base=D0)=>dayDate(n,base).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+const slug=s=>s.normalize('NFKD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const sLab=s=>`${s}–${String((s+1)%100).padStart(2,'0')}`;
+const tn=i=>i<NT?CL.teams[i].nm:CL.others[i-NT];
+const tc=i=>i<NT?CL.teams[i].c1:'#888';
+const sw=i=>`<span class="sw" style="background:${tc(i)}"></span>`;
+const tlink=(i,s)=>i<NT?`<a class="tlk" href="#${s!=null?`season/c/${CL.teams[i].id}/${s}`:`team/c/${CL.teams[i].id}`}">${sw(i)}${esc(tn(i))}</a>`:`${sw(i)}${esc(tn(i))}`;
+const era=s=>CL.era[s]||1500;
+const eraE=r=>r[12]-era(r[1])+1500, eraG=r=>r[15]-era(r[1])+1500;
+const lsOf=(lg,s)=>CL.ls[lg+'|'+s];
+const nName=(i,y)=>{const n=NA.names[i];for(const [a,b,x] of (NAMEYR[n]||[]))if(y>=a&&y<=b)return x;return n};
+const nlink=(i,y)=>`<a class="tlk" href="#${y!=null?`season/n/${slug(NA.names[i])}/${y}`:`team/n/${slug(NA.names[i])}`}">${esc(nName(i,y??2026))}</a>`;
+const ord=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
+const wdl=(w,d,l)=>`${w}–${d}–${l}`;
+function seg(id,fn){const el=$(id);el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const x of el.children)x.setAttribute('aria-pressed',x===b);fn(b.dataset.v)})}
+const segv=id=>$(id).querySelector('[aria-pressed=true]').dataset.v;
+function setSeg(id,v){for(const x of $(id).children)x.setAttribute('aria-pressed',x.dataset.v===v)}
+function sortable(tbl,state,draw){tbl.addEventListener('click',e=>{const th=e.target.closest('th[data-k]');if(!th)return;e.stopPropagation();const k=th.dataset.k;if(state.k===k)state.d*=-1;else{state.k=k;state.d=th.classList.contains('l')?1:-1}draw()})}
+const champOf=(lg,s)=>{const x=lsOf(lg,s);return x&&!(s===M.lastSeason)?x[4]:null};
+// UEFA Cup finals were two-legged until 1997; those, and Fairs Cup oddities, are not picked out
+const realFinal=f=>f[0]===1||f[1]>=1997;
+function finalWinner(f){if(!realFinal(f))return null;const [c,s,h,a,gh,ga]=f;if(gh!==ga)return gh>ga?h:a;const w=PENS[c+'|'+s];if(!w)return null;return tn(h).includes(w)?h:tn(a).includes(w)?a:null}
+async function games(lg){if(!GL[lg])GL[lg]=await J('games-'+lg+'.json');return GL[lg]}
+async function allGames(){const lgs=['eng','esp','ger','ita','fra'];await Promise.all(lgs.map(games));if(!GL.all){const seen=new Set(),out=[];for(const lg of lgs)for(const g of GL[lg]){const k=g[0]+'|'+g[1]+'|'+g[2];if(g[5]&&seen.has(k))continue;seen.add(k);out.push(g)}out.sort((a,b)=>a[0]-b[0]);GL.all=out}return GL.all}
+async function nations(){if(!NA){NA=await J('nations.json');NA.names.forEach((n,i)=>NIX[slug(n)]=i);for(const r of NA.years){NX[r[0]+'|'+r[1]]=r;(NYRS[r[0]]=NYRS[r[0]]||[]).push(r[1])}NA.byTeam={};NA.games.forEach((g,i)=>{(NA.byTeam[g[1]]=NA.byTeam[g[1]]||[]).push(i);(NA.byTeam[g[2]]=NA.byTeam[g[2]]||[]).push(i)});NA.order=NA.names.map((n,i)=>i).filter(i=>(NYRS[i]||[]).length>=3).sort((a,b)=>NA.names[a].localeCompare(NA.names[b]))}return NA}
+async function managers(){if(!MG){MG=await J('managers.json');MG.byClub={};MG.ten.forEach((t,i)=>(MG.byClub[t[0]]=MG.byClub[t[0]]||[]).push(i))}return MG}
+const DAY0SEASON=s=>Math.round((Date.UTC(s,6,1)-D0)/864e5);
+function mgrOf(ti,s){if(!MG||!MG.byClub[ti])return[];const a=DAY0SEASON(s),b=DAY0SEASON(s+1)-1;const out=[];for(const i of MG.byClub[ti]){const t=MG.ten[i];if(t[3]>=a&&t[2]<=b&&t[4]+t[5]+t[6]>0)out.push(t[1])}return [...new Set(out)]}
+const mkey=p=>encodeURIComponent(MG.people[p][0].replace(/ /g,'_'));
+const mlink=p=>`<a class="lk" href="#managers/${mkey(p)}">${esc(MG.people[p][0])}</a>`;
+
+Promise.all(['meta.json','clubs.json'].map(J)).then(([m,c])=>{
+  M=m;CL=c;NT=CL.teams.length;
+  CL.teams.forEach((t,i)=>TIX[t.id]=i);
+  for(const r of CL.seasons){SX[r[0]+'|'+r[1]]=r;(YRS[r[0]]=YRS[r[0]]||[]).push(r[1])}
+  CL.order=CL.teams.map((t,i)=>i).sort((a,b)=>CL.teams[a].nm.localeCompare(CL.teams[b].nm));
+  managers().catch(()=>{});
+  init();
+}).catch(e=>{$('status').textContent='Could not load the data: '+e.message;console.error(e)});
+
+const VIEWS={sim:'vSim',elo:'vElo',team:'vTeam',season:'vSeason',managers:'vMgr',stadiums:'vStad',rivalries:'vRiv',fanbase:'vFan',ratings:'vRat',titles:'vTit',upsets:'vUp'};
+const H1={sim:'Any team, any season, one pitch',elo:'Elo by team, every game since 1888',team:'Team history',season:'One season, game by game',managers:'Managers',stadiums:'Grounds and home advantage',rivalries:'Rivalries and derbies',fanbase:'Where the fans are',ratings:'TV audiences',titles:'Titles',upsets:'Biggest upsets'};
+let LEDE={};
+function route(){
+  const parts=location.hash.slice(1).split('/');let v=parts[0]||'sim';if(!VIEWS[v])v='sim';
+  for(const [k,id] of Object.entries(VIEWS))$(id).hidden=k!==v;
+  for(const a of document.querySelectorAll('.tabs a'))a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
+  $('h1').textContent=H1[v];$('lede').textContent=LEDE[v];
+  ({sim:routeSim,elo:routeElo,team:routeTeam,season:routeSeason,managers:routeMgr,stadiums:routeStad,rivalries:routeRiv,fanbase:routeFan,ratings:routeTV,titles:routeTit,upsets:routeUp})[v](parts.slice(1));
+}
+function go(h){if(location.hash==='#'+h)route();else location.hash=h}
+function init(){
+  const f=M.firstSeason;
+  LEDE={sim:`Pick two club seasons from England (1888 on), Spain (1928), Italy (1929), France (1933) and the Bundesliga (1963), or two national teams from 1872 on, and play the game 10,000 times.`,
+  elo:'Up to three clubs or national teams, game by game, on one scale across leagues and eras.',
+  team:'Every top-flight season a club has played, or every year of a national team.',
+  season:'Every game of one club season or one national team year, with the pregame odds, and the league table.',
+  managers:'Every manager Wikidata records for the big-five clubs, with each spell’s record from the games.',
+  stadiums:'Every ground the big-five clubs have called home, on one map, and how much home advantage has been worth.',
+  rivalries:'Derbies and rivalries between big-five clubs: records, streaks, upsets and every meeting.',
+  fanbase:'A model of each club’s following across 800 regions of England and Wales, Spain, Germany, Italy and France, for any season since 1888.',
+  ratings:'The most-watched football broadcasts in each country, from the national ratings lists.',
+  titles:'Every league champion of the five leagues, every European Cup and UEFA Cup final with a big-five club, and the major international tournaments.',
+  upsets:'The games Elo was surest about, and got wrong.'};
+  $('mClubs').textContent=M.nclubs.toLocaleString();$('mGames').textContent=M.ngames.toLocaleString();
+  $('mK').textContent=`Each game moves K = ${M.K} points, more for a wider margin, with home advantage measured from each league's home results.`;
+  $('mC').textContent=M.c;$('mT').textContent=M.Tmodern.toFixed(2);
+  $('thru').textContent=`Club data runs through ${new Date(M.lastDate+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}; internationals through ${new Date(M.nations.lastDate+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}.`;
+  setupSim();setupElo();setupTeam();setupSeason();setupMgr();setupStad();setupRiv();setupFan();setupTV();setupTit();setupUp();
+  addEventListener('hashchange',route);route();
+  addEventListener('resize',()=>{clearTimeout(window._rz);window._rz=setTimeout(()=>{if(!$('vElo').hidden)drawElo();if(!$('vSim').hidden&&lastSim)drawHist(lastSim)},150)});
+}
+function clubOptions(sel,withAll){sel.innerHTML=(withAll?`<option value="">${withAll}</option>`:'')+CL.order.map(i=>`<option value="${CL.teams[i].id}">${esc(CL.teams[i].nm)}</option>`).join('')}
+function nationOptions(sel){sel.innerHTML=NA.order.map(i=>`<option value="${slug(NA.names[i])}">${esc(NA.names[i]==='Russia'?'Russia / Soviet Union':NA.names[i]==='Germany'?'Germany / West Germany':NA.names[i])}</option>`).join('')}
+function yearOptions(sel,list,keep){const ys=[...list].reverse();sel.innerHTML=ys.map(y=>`<option value="${y}">${sel.dataset.cal?y:sLab(y)}</option>`).join('');if(keep&&ys.includes(+keep))sel.value=keep}
+
+/* ---------------- head to head ---------------- */
+let lastSim=null,bestSel=null;
+const PRESETS={c:[['real-madrid',2016,'manchester-city',2022,'Zidane’s Madrid vs Guardiola’s treble City'],['preston-north-end',1888,'arsenal',2003,'The two Invincibles'],['fc-barcelona',2010,'bayern-munich',2012,'Guardiola’s Barça vs Heynckes’ Bayern'],['ac-milan',1988,'inter-milan',2009,'Sacchi’s Milan vs Mourinho’s Inter'],['liverpool',1978,'liverpool',2019,'Paisley vs Klopp'],['real-madrid',1959,'paris-saint-germain',2024,'Di Stéfano’s Madrid vs PSG']],
+ n:[['brazil',1970,'spain',2010,'Brazil 1970 vs Spain 2010'],['hungary',1953,'germany',2014,'The Mighty Magyars vs Germany 2014'],['netherlands',1974,'argentina',2022,'Total Football vs Messi’s Argentina'],['italy',1934,'france',2018,'Italy 1934 vs France 2018'],['uruguay',1930,'spain',2026,'The first and latest world champions']]};
+let simMode='c';
+function setupSim(){
+  seg('simMode',v=>{simMode=v;const p=PRESETS[v][0];go(`sim/${v}/${p[0]}-${p[1]}/${p[2]}-${p[3]}/n`)});
+  for(const [t,y] of [['tA','yA'],['tB','yB']]){$(t).onchange=()=>{fillYears(y,$(t).value,$(y).value);simGo()};$(y).onchange=simGo}
+  seg('site',simGo);seg('model',()=>runSim());seg('env',()=>runSim());seg('fmt',()=>runSim());$('again').onclick=()=>runSim();
+  $('presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=PRESETS[simMode][b.dataset.i];go(`sim/${simMode}/${p[0]}-${p[1]}/${p[2]}-${p[3]}/${segv('site')}`)};
+  $('bestEra').onchange=$('bestLg').onchange=drawBest;
+  $('best').onclick=e=>{const tr=e.target.closest('tr[data-k]');if(!tr)return;bestSel=tr.dataset.k;for(const r of $('best').querySelectorAll('tr'))r.classList.toggle('sel',r===tr);$('selNote').textContent=tr.dataset.lab+' picked'};
+  $('toA').onclick=()=>loadSlot('A');$('toB').onclick=()=>loadSlot('B');
+}
+function fillYears(ySel,id,keep){if(simMode==='c'){$(ySel).dataset.cal='';delete $(ySel).dataset.cal;yearOptions($(ySel),YRS[TIX[id]]||[],keep)}else{$(ySel).dataset.cal='1';yearOptions($(ySel),NYRS[NIX[id]]||[],keep)}}
+function loadSlot(side){if(!bestSel)return;const [id,y]=bestSel.split('|');const o=parseSimHash();o[side]=[id,+y];go(`sim/${simMode}/${o.A.join('-')}/${o.B.join('-')}/${segv('site')}`);scrollTo({top:0,behavior:'smooth'})}
+function parseSimHash(){
+  const p=location.hash.slice(1).split('/');const mode=p[1]==='n'?'n':'c';
+  const ok=(id,y)=>mode==='c'?!!SX[TIX[id]+'|'+y]:!!NX[NIX[id]+'|'+y];
+  const pr=s=>{if(!s)return null;const i=s.lastIndexOf('-');const id=s.slice(0,i),y=+s.slice(i+1);return ok(id,y)?[id,y]:null};
+  const d=PRESETS[mode][0];
+  return{mode,A:pr(p[2])||[d[0],d[1]],B:pr(p[3])||[d[2],d[3]],site:['n','a','b'].includes(p[4])?p[4]:'n'};
+}
+async function routeSim(p){
+  if(p[0]==='n'&&!NA){$('status').hidden=false;$('status').textContent='Loading national teams…';await nations()}
+  const o=parseSimHash();
+  if(o.mode!==simMode||!$('tA').options.length||$('tA').dataset.mode!==o.mode){simMode=o.mode;setSeg('simMode',o.mode);for(const s of ['tA','tB']){o.mode==='c'?clubOptions($(s)):nationOptions($(s));$(s).dataset.mode=o.mode}
+    $('presets').innerHTML=PRESETS[o.mode].map((q,i)=>`<button data-i="${i}">${q[4]}</button>`).join('');
+    $('modelBox').hidden=o.mode==='n';setupBest()}
+  $('tA').value=o.A[0];fillYears('yA',o.A[0]);$('yA').value=o.A[1];
+  $('tB').value=o.B[0];fillYears('yB',o.B[0]);$('yB').value=o.B[1];
+  setSeg('site',o.site);runSim();
+}
+function simGo(){go(`sim/${simMode}/${$('tA').value}-${$('yA').value}/${$('tB').value}-${$('yB').value}/${segv('site')}`)}
+function pois(l){const L=Math.exp(-l);let k=0,p=1;do{k++;p*=Math.random()}while(p>L);return k-1}
+function sideInfo(id,y){
+  if(simMode==='c'){const ti=TIX[id],r=SX[ti+'|'+y],ls=lsOf(CL.teams[ti].lg,y);return{c:true,ti,y,r,nm:CL.teams[ti].nm,col:CL.teams[ti].c1,lg:CL.teams[ti].lg,E:eraE(r),G:eraG(r),raw:r[12],T:ls[0],hfa:ls[1]}}
+  const i=NIX[id],r=NX[i+'|'+y];return{c:false,ni:i,y,r,nm:nName(i,y),col:null,E:r[8],G:r[8],raw:r[8],T:NA.T[y]||2.7,hfa:M.nations.HFA};
+}
+function runSim(){
+  const a=sideInfo($('tA').value,+$('yA').value),b=sideInfo($('tB').value,+$('yB').value);if(!a.r||!b.r)return;
+  const site=segv('site'),model=simMode==='n'?'elo':segv('model'),env=segv('env'),ko=segv('fmt')==='k';
+  const H=(a.hfa+b.hfa)/2*(site==='a'?1:site==='b'?-1:0);
+  const dE=a.E-b.E,dG=a.G-b.G,D=(model==='elo'?dE:model==='goals'?dG:(dE+dG)/2)+H;
+  const T=env==='a'?a.T:env==='b'?b.T:(simMode==='c'?M.Tmodern:M.nations.Tmodern);
+  const sg=1/(1+Math.exp(-D/M.c)),lA=T*sg,lB=T*(1-sg),N=10000;
+  let wa=0,wb=0,dr=0,big=[0,0],btts=0,et=0,pen=0;const gd=new Int8Array(N),sc=new Map();let feat=null;
+  for(let i=0;i<N;i++){let x=pois(lA),y=pois(lB);const k=x+'-'+y;sc.set(k,(sc.get(k)||0)+1);if(x&&y)btts++;gd[i]=Math.max(-9,Math.min(9,x-y));
+    if(x-y>=3)big[0]++;if(y-x>=3)big[1]++;
+    if(x===y&&ko){et++;x+=pois(lA/3);y+=pois(lB/3);if(x===y){pen++;Math.random()<.5?x+=.1:y+=.1}}
+    if(x>y)wa++;else if(y>x)wb++;else dr++;
+    if(!feat)feat=[Math.floor(x),Math.floor(y)];}
+  const cA=a.col||'#9e1b32';let cB=b.col||'#3d4249';const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),dist=(p,q)=>Math.hypot(...rgb(p).map((v,i)=>v-rgb(q)[i]));if(dist(cA,cB)<110)cB=dist(cA,'#3d4249')>110?'#3d4249':'#7a7f87';
+  document.documentElement.style.setProperty('--a',cA);document.documentElement.style.setProperty('--b',cB);
+  for(const [k,x] of [['A',a],['B',b]]){
+    $('yr'+k).textContent=x.c?`${sLab(x.y)} · ${LGS[x.lg]}`:`${x.y} · national team`;$('nm'+k).textContent=x.nm;
+    if(x.c){const r=x.r,ms=mgrOf(x.ti,x.y);$('co'+k).innerHTML=ms.length?'Manager: '+ms.map(mlink).join(', '):'';$('rec'+k).textContent=`${ord(r[2])} of ${r[3]} · ${wdl(r[5],r[6],r[7])} · ${r[10]} pts · era Elo ${fmtE(x.E)}`}
+    else{const r=x.r;$('co'+k).textContent='';$('rec'+k).textContent=`${wdl(r[2],r[3],r[4])} in ${x.y} · Elo ${fmtE(r[8])}`}
+  }
+  const top=[...sc.entries()].sort((p,q)=>q[1]-p[1]);
+  $('scA').textContent=top[0][0].split('-')[0];$('scB').textContent=top[0][0].split('-')[1];
+  $('barA').style.cssText=`width:${wa/N*100}%;background:${cA}`;$('barD').style.cssText=`width:${dr/N*100}%;background:var(--draw)`;$('barB').style.cssText=`width:${wb/N*100}%;background:${cB}`;
+  $('pA').textContent=pct(wa/N);$('pB').textContent=pct(wb/N);$('pD').textContent=ko?`win probability, extra time and penalties included`:`draw ${pct(dr/N)}`;
+  $('fXg').textContent=`${lA.toFixed(2)} – ${lB.toFixed(2)}`;$('fTop').textContent=`${top[0][0].replace('-','–')} (${pct(top[0][1]/N)})`;$('fBig').textContent=`${pct(big[0]/N)} / ${pct(big[1]/N)}`;
+  if(ko){$('fX').textContent=`${pct(et/N)} / ${pct(pen/N)}`;$('fXL').textContent='Extra time / penalties'}else{$('fX').textContent=pct(btts/N);$('fXL').textContent='Both teams score'}
+  $('board').hidden=$('detail').hidden=false;$('status').hidden=true;
+  lastSim={gd,a,b,cA,cB};drawHist(lastSim);
+  $('scores').innerHTML=`<thead><tr><th class="l">Score (A–B)</th><th>Share</th></tr></thead><tbody>${top.slice(0,8).map(([k,v])=>`<tr><td class="l">${k.replace('-','–')}</td><td>${pct(v/N)}</td></tr>`).join('')}</tbody>`;
+  let rows;
+  if(simMode==='c'){
+    const att=x=>Math.exp(x.r[13]),def=x=>Math.exp(-x.r[14]);// dfn > 0 is a good defence
+    rows=[['League',x=>LGS[x.lg]],['Finish',x=>`${ord(x.r[2])} of ${x.r[3]}${champOf(x.lg,x.y)===x.ti?' <span class="trophy">🏆</span>':''}`],['Record (W–D–L)',x=>wdl(x.r[5],x.r[6],x.r[7])],['Points',x=>x.r[10]],['Goals for / against',x=>`${x.r[8]} / ${x.r[9]}`],['League goals per game',x=>x.T.toFixed(2)],['Goals scored vs average',x=>`×${att(x).toFixed(2)}`],['Goals conceded vs average',x=>`×${def(x).toFixed(2)}`],['European games',x=>x.r[16]+x.r[17]||'—'],['Manager',x=>mgrOf(x.ti,x.y).map(p=>esc(MG.people[p][0])).join(', ')||'—'],['Elo at end',x=>fmtE(x.raw)],['Era Elo',x=>fmtE(x.E)],['Goals rating (era)',x=>fmtE(x.G)]];
+    $('tapeNote').textContent='Goals scored and conceded are against an average side of that league, adjusted for opponents and home field (×1.30 scored: 30% more goals than average; ×0.80 conceded: 20% fewer). Elo is after the season’s last game; era Elo subtracts the five leagues’ average that season.';
+  }else{
+    rows=[['Record that year',x=>wdl(x.r[2],x.r[3],x.r[4])],['Goals for / against',x=>`${x.r[5]} / ${x.r[6]}`],['Elo at start of year',x=>fmtE(x.r[7])],['Elo at end of year',x=>fmtE(x.r[8])],['Goals per game, all internationals',x=>x.T.toFixed(2)]];
+    $('tapeNote').textContent='National-team Elo follows the World Football Elo Ratings method: K from 20 for friendlies to 60 for World Cup finals, 100 Elo of home advantage, no regression between years.';
+  }
+  const hd=x=>x.c?`${sw(x.ti)}${sLab(x.y)} ${esc(x.nm)}`:`${x.y} ${esc(x.nm)}`;
+  $('tape').innerHTML=`<thead><tr><th></th><th>${hd(a)}</th><th>${hd(b)}</th></tr></thead><tbody>${rows.map(([k,f])=>`<tr><td>${k}</td><td>${f(a)}</td><td>${f(b)}</td></tr>`).join('')}</tbody>`;
+}
+function drawHist({gd,a,b,cA,cB}){
+  const svg=$('hsvg'),W=svg.clientWidth||600,H=svg.clientHeight||280,pad={l:10,r:10,t:10,b:28};
+  const lo=-6,hi=6,bins=new Map();for(const m of gd){const k=Math.max(lo,Math.min(hi,m));bins.set(k,(bins.get(k)||0)+1)}
+  const mx=Math.max(...bins.values()),bw=(W-pad.l-pad.r)/(hi-lo+1),x=v=>pad.l+(v-lo)*bw,y=v=>H-pad.b-v/mx*(H-pad.t-pad.b);
+  let s='';for(const [k,v] of bins)s+=`<rect x="${x(k)+2}" y="${y(v)}" width="${Math.max(1,bw-4)}" height="${H-pad.b-y(v)}" fill="${k>0?cA:k<0?cB:'var(--draw)'}" data-k="${k}" data-v="${v}" rx="3"/><text x="${x(k)+bw/2}" y="${y(v)-4}" text-anchor="middle" font-size="11" fill="var(--mute)">${(v/100).toFixed(v>=1000?0:1)}%</text>`;
+  let ax='';for(let t=lo;t<=hi;t++)ax+=`<text x="${x(t)+bw/2}" y="${H-8}" text-anchor="middle">${t>0?'A +'+t:t<0?'B +'+(-t):'Draw'}${Math.abs(t)===6?'+':''}</text>`;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=`<g class="axis">${ax}<line x1="${pad.l}" x2="${W-pad.r}" y1="${H-pad.b}" y2="${H-pad.b}"/></g>${s}`;
+  svg.onmousemove=e=>{const r=e.target.closest('rect');const tip=$('histTip');if(!r){tip.hidden=true;return}const k=+r.dataset.k;tip.hidden=false;tip.innerHTML=`${k===0?'Draw':(k>0?a.nm:b.nm)+' by '+Math.abs(k)+(Math.abs(k)===6?'+':'')}: ${(r.dataset.v/100).toFixed(1)}% of games`;const bb=$('hist').getBoundingClientRect();tip.style.left=Math.min(e.clientX-bb.left+10,bb.width-200)+'px';tip.style.top=(e.clientY-bb.top-40)+'px'};
+  svg.onmouseleave=()=>$('histTip').hidden=true;
+  $('histNote').textContent=`Goal difference after 90 minutes, team A minus team B.`;
+}
+function setupBest(){
+  if(simMode==='c'){$('bestLgBox').hidden=false;$('bestLg').innerHTML=`<option value="">All five</option>`+Object.entries(LGS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+    $('bestEra').innerHTML=[['1888-2026','All-time'],['1992-2026','Since 1992'],['1955-1991','1955–1991 (European Cup era)'],['1888-1954','Before 1955']].map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
+    $('bestH').textContent='Best club seasons';$('bestNote').textContent='By era Elo after the season’s last game: Elo minus the five leagues’ average that season, plus 1500. Tap a row, then load it into a slot.'}
+  else{$('bestLgBox').hidden=true;$('bestEra').innerHTML=[['1872-2026','All-time'],['1990-2026','Since 1990'],['1950-1989','1950–1989'],['1872-1949','Before 1950']].map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
+    $('bestH').textContent='Best national-team years';$('bestNote').textContent='By Elo at the end of the year (one row per team, its best year in the span). Tap a row, then load it into a slot.'}
+  drawBest();
+}
+function drawBest(){
+  const [f,t]=$('bestEra').value.split('-').map(Number);
+  if(simMode==='c'){const lg=$('bestLg').value;
+    const rows=CL.seasons.filter(r=>r[1]>=f&&r[1]<=t&&r[4]>=10&&(!lg||CL.teams[r[0]].lg===lg)).sort((p,q)=>eraE(q)-eraE(p)).slice(0,40);
+    $('best').innerHTML=`<thead><tr><th>#</th><th class="l">Club</th><th class="l">League</th><th>W–D–L</th><th>Finish</th><th>GF–GA</th><th>Era Elo</th></tr></thead><tbody>${rows.map((r,i)=>{const lgk=CL.teams[r[0]].lg;return `<tr data-k="${CL.teams[r[0]].id}|${r[1]}" data-lab="${sLab(r[1])} ${esc(CL.teams[r[0]].nm)}"><td>${i+1}</td><td class="l">${sw(r[0])}${sLab(r[1])} ${esc(CL.teams[r[0]].nm)}</td><td class="l">${LGN[lgk]}</td><td>${wdl(r[5],r[6],r[7])}</td><td>${champOf(lgk,r[1])===r[0]?'<span class="trophy">🏆</span> ':''}${ord(r[2])}</td><td>${r[8]}–${r[9]}</td><td>${fmtE(eraE(r))}</td></tr>`}).join('')}</tbody>`}
+  else{const best={};for(const r of NA.years){if(r[1]<f||r[1]>t||r[2]+r[3]+r[4]<4)continue;if(!best[r[0]]||r[8]>best[r[0]][8])best[r[0]]=r}
+    const rows=Object.values(best).sort((p,q)=>q[8]-p[8]).slice(0,40);
+    $('best').innerHTML=`<thead><tr><th>#</th><th class="l">Team</th><th>W–D–L</th><th>GF–GA</th><th>Elo</th></tr></thead><tbody>${rows.map((r,i)=>`<tr data-k="${slug(NA.names[r[0]])}|${r[1]}" data-lab="${r[1]} ${esc(nName(r[0],r[1]))}"><td>${i+1}</td><td class="l">${r[1]} ${esc(nName(r[0],r[1]))}</td><td>${wdl(r[2],r[3],r[4])}</td><td>${r[5]}–${r[6]}</td><td>${fmtE(r[8])}</td></tr>`).join('')}</tbody>`}
+}
+
+function endLabels(list){list.sort((a,b)=>a.y-b.y);for(let i=1;i<list.length;i++)if(list[i].y-list[i-1].y<14)list[i].y=list[i-1].y+14;return list.map(o=>`<text x="${o.x}" y="${o.y+4}" font-size="12" fill="${o.c}" font-weight="600">${o.t}</text>`).join('')}
+/* ---------------- Elo by team ---------------- */
+let eMode='c',eTeams=['real-madrid','manchester-united','bayern-munich'];
+const ECOL=['var(--c1)','var(--c2)','var(--c3)'];
+const EPRE={c:[['1888-2026','All-time'],['1955-2026','European Cup era'],['1992-2026','Since 1992'],['2016-2026','Last 10 seasons']],n:[['1872-2026','All-time'],['1930-2026','World Cup era'],['1990-2026','Since 1990'],['2016-2026','Last 10 years']]};
+function setupElo(){
+  seg('eMode',v=>{const d=v==='c'?'real-madrid,manchester-united,bayern-munich':'brazil,germany,spain';go(`elo/${v}/${d}/${v==='c'?'1888':'1872'}-2026`)});
+  seg('eAdj',()=>drawElo());
+  $('eAdd').onclick=()=>{const v=$('eTeam').value;if(!eTeams.includes(v)){if(eTeams.length>=3)eTeams.shift();eTeams.push(v)}eloGo()};
+  $('eFrom').onchange=$('eTo').onchange=eloGo;
+  $('ePresets').onclick=e=>{const b=e.target.closest('button');if(!b)return;const [f,t]=b.dataset.r.split('-');$('eFrom').value=f;$('eTo').value=t;eloGo()};
+  $('chips').onclick=e=>{const b=e.target.closest('button[data-id]');if(!b)return;eTeams=eTeams.filter(x=>x!==b.dataset.id);eloGo()};
+}
+function eloGo(){go(`elo/${eMode}/${eTeams.join(',')}/${$('eFrom').value}-${$('eTo').value}`)}
+let ESER=null;
+async function routeElo(p){
+  const mode=p[0]==='n'?'n':'c';
+  if(mode==='n')await nations();
+  if(mode!==eMode||!$('eTeam').options.length||$('eTeam').dataset.mode!==mode){eMode=mode;setSeg('eMode',mode);mode==='c'?clubOptions($('eTeam')):nationOptions($('eTeam'));$('eTeam').dataset.mode=mode;
+    const f=mode==='c'?1888:1872,ys=[];for(let y=f;y<=2026;y++)ys.push(y);for(const s of [$('eFrom'),$('eTo')])s.innerHTML=ys.map(y=>`<option>${y}</option>`).join('');
+    $('ePresets').innerHTML=EPRE[mode].map(([r,l])=>`<button data-r="${r}">${l}</button>`).join('');$('eAdjBox').hidden=mode==='n';$('lgStrCard').hidden=mode==='n'}
+  const ok=id=>mode==='c'?TIX[id]!=null:NIX[id]!=null;
+  if(p[1]!==undefined)eTeams=p[1].split(',').filter(ok).slice(0,3);else if(!eTeams.every(ok))eTeams=mode==='c'?['real-madrid','manchester-united','bayern-munich']:['brazil','germany','spain'];
+  if(p[2]){const [f,t]=p[2].split('-');$('eFrom').value=f;$('eTo').value=t}else{$('eFrom').value=mode==='c'?1888:1872;$('eTo').value=2026}
+  const nm=id=>mode==='c'?CL.teams[TIX[id]].nm:NA.names[NIX[id]];
+  $('chips').innerHTML=eTeams.map((t,i)=>`<span class="chip"><i style="background:${ECOL[i]}"></i>${esc(nm(t))}<button data-id="${t}" aria-label="Remove ${esc(nm(t))}">×</button></span>`).join('');
+  $('eNote').textContent='Loading games…';
+  ESER=[];
+  for(const id of eTeams){
+    const pts=[];
+    if(mode==='c'){const ti=TIX[id];const gs=await games(CL.teams[ti].lg);for(const g of gs){if(g[1]!==ti&&g[2]!==ti)continue;const h=g[1]===ti;const pre=h?g[7]:g[8],post=pre+(h?g[9]:-g[9]);pts.push({d:g[0],s:g[13],pre,post,g,h,ti})}}
+    else{const ni=NIX[id];for(const i of NA.byTeam[ni]||[]){const g=NA.games[i];const h=g[1]===ni;const pre=h?g[7]:g[8],post=pre+(h?g[9]:-g[9]);const y=dayDate(g[0],ND0).getUTCFullYear();pts.push({d:g[0],s:y,pre,post,g,h,ni})}}
+    ESER.push(pts);
+  }
+  drawElo();drawLgStr();
+}
+function drawElo(){
+  if(!ESER)return;
+  const f=+$('eFrom').value,t=+$('eTo').value,adj=eMode==='c'&&segv('eAdj')==='era',base=eMode==='c'?D0:ND0;
+  const val=p=>adj?p.post-era(p.s)+1500:p.post;
+  const ser=ESER.map(s=>s.filter(p=>p.s>=f&&p.s<=t));
+  const all=ser.flat();const svg=$('esvg'),W=svg.clientWidth||900,H=svg.clientHeight||420,L=48,R=14,T=14,B=28;
+  if(!all.length){svg.innerHTML='';$('eNote').textContent='No games in these seasons.';$('eleg').innerHTML='';return}
+  const x0=Math.min(...all.map(p=>p.d)),x1=Math.max(...all.map(p=>p.d));const vs=all.map(val);let lo=Math.floor(Math.min(...vs)/50)*50,hi=Math.ceil(Math.max(...vs)/50)*50;
+  const X=d=>L+(d-x0)/Math.max(1,x1-x0)*(W-L-R),Y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+  let g='';for(let v=lo;v<=hi;v+=50)if((v-lo)%(hi-lo>400?100:50)===0)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" class="ax" font-size="12" fill="var(--mute)">${v}</text>`;
+  const yr0=dayDate(x0,base).getUTCFullYear(),yr1=dayDate(x1,base).getUTCFullYear(),step=Math.max(1,Math.ceil((yr1-yr0)/12/5)*5);
+  for(let y=Math.ceil(yr0/step)*step;y<=yr1;y+=step){const d=(Date.UTC(y,0,1)-base)/864e5;g+=`<text x="${X(d)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mute)">${y}</text>`}
+  ser.forEach((s,i)=>{if(!s.length)return;let d='',prev=null;for(const p of s){const gap=prev&&p.d-prev.d>400;d+=(d&&!gap?'L':'M')+X(p.d).toFixed(1)+','+Y(val(p)).toFixed(1);prev=p}
+    g+=`<path d="${d}" fill="none" stroke="${ECOL[i]}" stroke-width="1.6" stroke-linejoin="round"/>`;
+    const hiP=s.reduce((a,b)=>val(b)>val(a)?b:a),loP=s.reduce((a,b)=>val(b)<val(a)?b:a);
+    g+=`<text x="${X(hiP.d)}" y="${Y(val(hiP))-6}" text-anchor="middle" fill="${ECOL[i]}" font-size="15">★</text><text x="${X(loP.d)}" y="${Y(val(loP))+16}" text-anchor="middle" fill="${ECOL[i]}" font-size="12">▼</text>`;
+    // titles
+    if(eMode==='c'){const ti=s[0].ti,lg=CL.teams[ti].lg;for(const y of YRS[ti]||[]){if(y<f||y>t||champOf(lg,y)!==ti)continue;const last=s.filter(p=>p.s===y&&p.g[5]===0).pop();if(last)g+=`<text x="${X(last.d)}" y="${Y(val(last))-4}" text-anchor="middle" fill="${ECOL[i]}" font-size="11">◆</text>`}}
+  });
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g;
+  const tip=$('etip');
+  svg.onmousemove=e=>{const r=svg.getBoundingClientRect(),mx=(e.clientX-r.left)*W/r.width;let best=null;ser.forEach((s,i)=>{for(const p of s){const dx=Math.abs(X(p.d)-mx);if(!best||dx<best.dx)best={dx,p,i}}});if(!best||best.dx>20){tip.hidden=true;return}
+    const p=best.p,gm=p.g;let txt;
+    if(eMode==='c'){const opp=p.h?gm[2]:gm[1],mine=p.h?gm[3]:gm[4],their=p.h?gm[4]:gm[3];txt=`<b>${esc(tn(p.ti))}</b> ${mine}–${their} ${p.h?'v':'at'} ${esc(tn(opp))}<br>${fmtDate(gm[0])} · ${COMP[gm[5]]}<br>${adj?'Era Elo':'Elo'} ${fmtE(val(p))} (${p.post-p.pre>=0?'+':''}${(p.post-p.pre).toFixed(1)})`}
+    else{const opp=p.h?gm[2]:gm[1],mine=p.h?gm[3]:gm[4],their=p.h?gm[4]:gm[3];txt=`<b>${esc(nName(p.ni,p.s))}</b> ${mine}–${their} v ${esc(nName(opp,p.s))}<br>${fmtDate(gm[0],ND0)} · ${esc(NA.tours[gm[5]])}<br>Elo ${fmtE(p.post)} (${p.post-p.pre>=0?'+':''}${(p.post-p.pre).toFixed(1)})`}
+    tip.hidden=false;tip.innerHTML=txt;const bb=$('efig').getBoundingClientRect();tip.style.left=Math.min(e.clientX-bb.left+12,bb.width-260)+'px';tip.style.top=Math.max(0,e.clientY-bb.top-80)+'px'};
+  svg.onmouseleave=()=>tip.hidden=true;
+  $('eNote').textContent=eMode==='c'?'★ highest and ▼ lowest within the seasons shown; ◆ a league title. Raw Elo is on the Europe-wide scale, where the big five have risen since the 1960s; era Elo takes out each season’s big-five average (1500 = an average big-five club). Gaps are seasons out of the top flight.':'★ highest and ▼ lowest within the years shown. Every men’s international since 1872; hover for each game.';
+  const rows=ser.map((s,i)=>{if(!s.length)return'';const id=eTeams[i];const hiP=s.reduce((a,b)=>val(b)>val(a)?b:a),loP=s.reduce((a,b)=>val(b)<val(a)?b:a),last=s[s.length-1];let w=0,d=0,l=0;for(const p of s){const m=p.h?p.g[3]:p.g[4],o=p.h?p.g[4]:p.g[3];m>o?w++:m<o?l++:d++}
+    const nm=eMode==='c'?esc(CL.teams[TIX[id]].nm):esc(NA.names[NIX[id]]);const lab=p=>eMode==='c'?sLab(p.s):p.s;
+    return `<tr><td class="l"><span class="sw" style="background:${ECOL[i]}"></span>${nm}</td><td>${s.length}</td><td>${wdl(w,d,l)}</td><td>${fmtE(val(hiP))} (${lab(hiP)})</td><td>${fmtE(val(loP))} (${lab(loP)})</td><td>${fmtE(val(last))}</td></tr>`}).join('');
+  $('eleg').innerHTML=`<thead><tr><th class="l">Team</th><th>Games</th><th>W–D–L</th><th>Peak</th><th>Low</th><th>Latest</th></tr></thead><tbody>${rows}</tbody>`;
+}
+function drawLgStr(){
+  if(eMode!=='c')return;const svg=$('lgsvg'),W=svg.clientWidth||900,H=svg.clientHeight||340,L=48,R=70,T=14,B=28;
+  const f=+$('eFrom').value,t=+$('eTo').value;const ser={};let lo=1e9,hi=-1e9;
+  for(const lg of Object.keys(LGS)){ser[lg]=[];for(let s=Math.max(f,M.firstSeason[lg]);s<=Math.min(t,M.lastSeason);s++){const v=CL.lgmean[lg+'|'+s];if(v!=null){ser[lg].push([s,v]);lo=Math.min(lo,v);hi=Math.max(hi,v)}}}
+  if(lo>hi){svg.innerHTML='';return}
+  lo=Math.floor(lo/50)*50;hi=Math.ceil(hi/50)*50;const x0=Math.max(f,1888),x1=Math.min(t,M.lastSeason);
+  const X=s=>L+(s-x0)/Math.max(1,x1-x0)*(W-L-R),Y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+  let g='';for(let v=lo;v<=hi;v+=50)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${v}</text>`;
+  const step=Math.max(5,Math.ceil((x1-x0)/10/5)*5);for(let y=Math.ceil(x0/step)*step;y<=x1;y+=step)g+=`<text x="${X(y)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mute)">${y}</text>`;
+  const labs=[];for(const [lg,pts] of Object.entries(ser)){if(!pts.length)continue;let d='',prev=null;for(const [s,v] of pts){d+=(d&&prev===s-1?'L':'M')+X(s).toFixed(1)+','+Y(v).toFixed(1);prev=s}
+    g+=`<path d="${d}" fill="none" stroke="${LGC[lg]}" stroke-width="2"/>`;const [ls,lv]=pts[pts.length-1];labs.push({x:X(ls)+6,y:Y(lv),c:LGC[lg],t:LGN[lg]})}
+  g+=endLabels(labs);
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g;
+  svg.onmousemove=e=>{const r=svg.getBoundingClientRect(),mx=(e.clientX-r.left)*W/r.width,s=Math.round(x0+(mx-L)/(W-L-R)*(x1-x0)),tip=$('lgtip');const v=Object.keys(LGS).map(lg=>[lg,CL.lgmean[lg+'|'+s]]).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]);if(!v.length){tip.hidden=true;return}tip.hidden=false;tip.innerHTML=`<b>${sLab(s)}</b><br>`+v.map(([lg,x])=>`${LGN[lg]} ${x}`).join('<br>');const bb=svg.parentNode.getBoundingClientRect();tip.style.left=Math.min(e.clientX-bb.left+12,bb.width-180)+'px';tip.style.top='10px'};
+  svg.onmouseleave=()=>$('lgtip').hidden=true;
+}
+
+/* ---------------- team history ---------------- */
+let hMode='c';
+function setupTeam(){
+  seg('hMode',v=>go(v==='c'?'team/c/real-madrid':'team/n/brazil'));
+  $('hTeam').onchange=()=>go(`team/${hMode}/${$('hTeam').value}`);
+  $('hTbl').onclick=e=>{const tr=e.target.closest('tr[data-y]');if(tr)go(`season/${hMode}/${$('hTeam').value}/${tr.dataset.y}`)};
+}
+async function routeTeam(p){
+  const mode=p[0]==='n'?'n':'c';if(mode==='n')await nations();
+  if(mode!==hMode||!$('hTeam').options.length||$('hTeam').dataset.mode!==mode){hMode=mode;setSeg('hMode',mode);mode==='c'?clubOptions($('hTeam')):nationOptions($('hTeam'));$('hTeam').dataset.mode=mode}
+  const id=p[1]&&(mode==='c'?TIX[p[1]]!=null:NIX[p[1]]!=null)?p[1]:(mode==='c'?'real-madrid':'brazil');$('hTeam').value=id;
+  mode==='c'?drawTeamClub(TIX[id]):drawTeamNation(NIX[id]);
+}
+function drawTeamClub(ti){
+  const t=CL.teams[ti],ys=YRS[ti],rows=ys.map(y=>SX[ti+'|'+y]);document.documentElement.style.setProperty('--a',t.c1);
+  let w=0,d=0,l=0,gf=0,ga=0;const titles=[],ec=[],uc=[];for(const r of rows){w+=r[5];d+=r[6];l+=r[7];gf+=r[8];ga+=r[9];if(champOf(t.lg,r[1])===ti)titles.push(r[1])}
+  for(const f of CL.finals){const win=finalWinner(f);if(win===ti)(f[0]===1?ec:uc).push(f[1])}
+  const best=rows.reduce((a,b)=>eraE(b)>eraE(a)?b:a);
+  $('hHead').innerHTML=`${esc(t.nm)}<small>${LGS[t.lg]} · ${ys.length} top-flight seasons, ${sLab(ys[0])} to ${sLab(ys[ys.length-1])}</small>`;
+  $('hFacts').innerHTML=[[titles.length,'League titles'],[ec.length,'European Cups'],[uc.length,'UEFA Cups / Europa Leagues'],[wdl(w,d,l),'League W–D–L'],[`${gf}–${ga}`,'League goals'],[`${fmtE(eraE(best))} (${sLab(best[1])})`,'Best era Elo']].map(([v,k])=>`<div><b>${v}</b><span>${k}</span></div>`).join('');
+  $('hTitlesCard').hidden=!(titles.length+ec.length+uc.length);
+  $('hTitles').innerHTML=titles.map(y=>`<a href="#season/c/${t.id}/${y}">🏆 ${sLab(y)} ${LGN[t.lg]}</a>`).join('')+ec.map(y=>`<a href="#season/c/${t.id}/${y}">⭐ ${sLab(y)} European Cup</a>`).join('')+uc.map(y=>`<a href="#season/c/${t.id}/${y}">${sLab(y)} UEFA Cup</a>`).join('');
+  $('hTbl').innerHTML=`<thead><tr><th class="l">Season</th><th>Pos</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>Pts</th><th>Europe</th><th>Elo</th><th>Era Elo</th><th class="l">Manager</th></tr></thead><tbody>${[...rows].reverse().map(r=>`<tr data-y="${r[1]}"><td class="l">${sLab(r[1])}</td><td>${champOf(t.lg,r[1])===ti?'<span class="trophy">🏆</span> ':''}${r[2]}/${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td><td>${r[7]}</td><td>${r[8]}</td><td>${r[9]}</td><td>${r[10]}</td><td>${r[16]+r[17]?(r[16]?r[16]+' EC':'')+(r[16]&&r[17]?', ':'')+(r[17]?r[17]+' UC':''):''}</td><td>${fmtE(r[12])}</td><td>${fmtE(eraE(r))}</td><td class="l">${mgrOf(ti,r[1]).map(p=>esc(MG.people[p][0])).join(', ')}</td></tr>`).join('')}</tbody>`;
+}
+function drawTeamNation(ni){
+  const ys=NYRS[ni]||[],rows=ys.map(y=>NX[ni+'|'+y]);document.documentElement.style.setProperty('--a','#3b4a6b');
+  let w=0,d=0,l=0,gf=0,ga=0;for(const r of rows){w+=r[2];d+=r[3];l+=r[4];gf+=r[5];ga+=r[6]}
+  const won=NA.champs.filter(c=>c[2]===ni),best=rows.reduce((a,b)=>b[8]>a[8]?b:a);
+  const wc=won.filter(c=>NA.tours[c[0]]==='FIFA World Cup').length;
+  $('hHead').innerHTML=`${esc(NA.names[ni]==='Russia'?'Russia / Soviet Union':NA.names[ni]==='Germany'?'Germany / West Germany':NA.names[ni])}<small>National team · ${ys.length} years with internationals, ${ys[0]} to ${ys[ys.length-1]}</small>`;
+  $('hFacts').innerHTML=[[wc,'World Cups'],[won.length-wc,'Other major titles'],[w+d+l,'Internationals'],[wdl(w,d,l),'W–D–L'],[`${gf}–${ga}`,'Goals'],[`${fmtE(best[8])} (${best[1]})`,'Best Elo']].map(([v,k])=>`<div><b>${v}</b><span>${k}</span></div>`).join('');
+  $('hTitlesCard').hidden=!won.length;$('hTitles').innerHTML=won.map(c=>`<a href="#season/n/${slug(NA.names[ni])}/${c[1]}">🏆 ${c[1]} ${esc(NA.tours[c[0]])}</a>`).join('');
+  $('hTbl').innerHTML=`<thead><tr><th class="l">Year</th><th>Games</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>Elo start</th><th>Elo end</th></tr></thead><tbody>${[...rows].reverse().map(r=>`<tr data-y="${r[1]}"><td class="l">${r[1]}</td><td>${r[2]+r[3]+r[4]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td><td>${fmtE(r[7])}</td><td>${fmtE(r[8])}</td></tr>`).join('')}</tbody>`;
+}
+
+/* ---------------- season ---------------- */
+let sMode='c';
+function setupSeason(){
+  seg('sMode',v=>go(v==='c'?'season/c/real-madrid/2016':'season/n/brazil/1970'));
+  $('sTeam').onchange=()=>{const list=sMode==='c'?YRS[TIX[$('sTeam').value]]:NYRS[NIX[$('sTeam').value]];const y=list.includes(+$('sYear').value)?$('sYear').value:list[list.length-1];go(`season/${sMode}/${$('sTeam').value}/${y}`)};
+  $('sYear').onchange=()=>go(`season/${sMode}/${$('sTeam').value}/${$('sYear').value}`);
+  const step=d=>{const list=sMode==='c'?YRS[TIX[$('sTeam').value]]:NYRS[NIX[$('sTeam').value]];const i=list.indexOf(+$('sYear').value)+d;if(i>=0&&i<list.length)go(`season/${sMode}/${$('sTeam').value}/${list[i]}`)};
+  $('sPrev').onclick=()=>step(-1);$('sNext').onclick=()=>step(1);
+  $('sSim').onclick=()=>{const o=sMode==='c'?['manchester-city',2022]:['spain',2010];go(`sim/${sMode}/${$('sTeam').value}-${$('sYear').value}/${o[0]}-${o[1]}/n`)};
+  $('stTbl').onclick=e=>{const tr=e.target.closest('tr[data-id]');if(tr)go(`season/c/${tr.dataset.id}/${$('sYear').value}`)};
+}
+async function routeSeason(p){
+  const mode=p[0]==='n'?'n':'c';if(mode==='n')await nations();
+  if(mode!==sMode||!$('sTeam').options.length||$('sTeam').dataset.mode!==mode){sMode=mode;setSeg('sMode',mode);mode==='c'?clubOptions($('sTeam')):nationOptions($('sTeam'));$('sTeam').dataset.mode=mode;if(mode==='n')$('sYear').dataset.cal='1';else delete $('sYear').dataset.cal}
+  const id=p[1]&&(mode==='c'?TIX[p[1]]!=null:NIX[p[1]]!=null)?p[1]:(mode==='c'?'real-madrid':'brazil');$('sTeam').value=id;
+  const list=mode==='c'?YRS[TIX[id]]:NYRS[NIX[id]];let y=+p[2];if(!list.includes(y))y=list[list.length-1];
+  yearOptions($('sYear'),list,y);$('sYear').value=y;
+  mode==='c'?await drawSeasonClub(TIX[id],y):drawSeasonNation(NIX[id],y);
+}
+function gameRow(g,me,opts){
+  const h=g[1]===me,mine=h?g[3]:g[4],their=h?g[4]:g[3],opp=h?g[2]:g[1];
+  const pw=g[10]/1000,pd=g[11]/1000,pMine=h?pw:1-pw-pd,dl=h?g[9]:-g[9];
+  const res=mine>their?'W':mine<their?'L':'D',cls=res==='W'?'w':res==='L'?'lo':'dr';
+  const extra=g[6]===1?' aet':g[6]===2?' pens':'';
+  return `<tr><td class="l">${opts.date(g[0])}</td><td class="l">${opts.comp(g)}</td><td class="l">${g[12]?'n':h?'H':'A'}</td><td class="l">${opts.link(opp)}</td><td class="${cls}">${res} ${mine}–${their}${extra}</td><td>${pct(pMine)}</td><td>${pct(pd)}</td><td>${fmtE(h?g[8]:g[7])}</td><td>${dl>=0?'+':''}${dl.toFixed(1)}</td></tr>`;
+}
+async function drawSeasonClub(ti,y){
+  const t=CL.teams[ti],r=SX[ti+'|'+y],ls=lsOf(t.lg,y);document.documentElement.style.setProperty('--a',t.c1);
+  const ms=mgrOf(ti,y);
+  $('sHead').innerHTML=`${sLab(y)} ${esc(t.nm)}<small>${LGS[t.lg]}${ms.length?' · Manager: '+ms.map(p=>esc(MG.people[p][0])).join(', '):''}</small>`;
+  $('sFacts').innerHTML=[[`${champOf(t.lg,y)===ti?'🏆 ':''}${ord(r[2])} of ${r[3]}`,'Finish'],[wdl(r[5],r[6],r[7]),'W–D–L'],[r[10],'Points'],[`${r[8]}–${r[9]}`,'Goals'],[`${fmtE(r[11])} → ${fmtE(r[12])}`,'Elo, start → end'],[fmtE(eraE(r)),'Era Elo']].map(([v,k])=>`<div><b>${v}</b><span>${k}</span></div>`).join('');
+  $('sTbl').innerHTML='<tbody><tr><td>Loading games…</td></tr></tbody>';
+  const gs=(await games(t.lg)).filter(g=>g[13]===y&&(g[1]===ti||g[2]===ti));
+  $('sTbl').innerHTML=`<thead><tr><th class="l">Date</th><th class="l">Comp</th><th class="l"></th><th class="l">Opponent</th><th>Result</th><th>Win</th><th>Draw</th><th>Opp Elo</th><th>Elo ±</th></tr></thead><tbody>${gs.map(g=>gameRow(g,ti,{date:n=>fmtDate(n),comp:g=>g[5]?`<span class="badge">${COMPS[g[5]]}</span>`:'',link:i=>tlink(i,y)})).join('')}</tbody>`;
+  $('stCard').hidden=false;
+  const tbl=CL.seasons.filter(x=>x[1]===y&&CL.teams[x[0]].lg===t.lg).sort((a,b)=>a[2]-b[2]);
+  $('stNote').textContent=`${LGS[t.lg]} ${sLab(y)}: ${ls[2]} clubs, ${ls[0].toFixed(2)} goals a game. ${y>=({eng:1981,esp:1995,ger:1995,ita:1994,fra:1994})[t.lg]?'Three':'Two'} points for a win; ties broken on goal difference, then goals. Point deductions and stripped titles are not applied.${y===M.lastSeason?' Season under way.':''} Tap a club.`;
+  $('stTbl').innerHTML=`<thead><tr><th>#</th><th class="l">Club</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th><th>Era Elo</th></tr></thead><tbody>${tbl.map(x=>`<tr data-id="${CL.teams[x[0]].id}" class="${x[0]===ti?'me':''}"><td>${x[2]}</td><td class="l">${sw(x[0])}${esc(CL.teams[x[0]].nm)}</td><td>${x[4]}</td><td>${x[5]}</td><td>${x[6]}</td><td>${x[7]}</td><td>${x[8]}</td><td>${x[9]}</td><td>${x[8]-x[9]>0?'+':''}${x[8]-x[9]}</td><td>${x[10]}</td><td>${fmtE(eraE(x))}</td></tr>`).join('')}</tbody>`;
+}
+function drawSeasonNation(ni,y){
+  const r=NX[ni+'|'+y];document.documentElement.style.setProperty('--a','#3b4a6b');
+  const won=NA.champs.filter(c=>c[2]===ni&&c[1]===y);
+  $('sHead').innerHTML=`${y} ${esc(nName(ni,y))}<small>National team${won.length?' · '+won.map(c=>'🏆 '+esc(NA.tours[c[0]])).join(', '):''}</small>`;
+  $('sFacts').innerHTML=[[r[2]+r[3]+r[4],'Internationals'],[wdl(r[2],r[3],r[4]),'W–D–L'],[`${r[5]}–${r[6]}`,'Goals'],[fmtE(r[7]),'Elo, start of year'],[fmtE(r[8]),'Elo, end of year'],[`${r[8]-r[7]>=0?'+':''}${fmtE(r[8]-r[7])}`,'Change']].map(([v,k])=>`<div><b>${v}</b><span>${k}</span></div>`).join('');
+  const gs=(NA.byTeam[ni]||[]).map(i=>NA.games[i]).filter(g=>dayDate(g[0],ND0).getUTCFullYear()===y);
+  $('sTbl').innerHTML=`<thead><tr><th class="l">Date</th><th class="l">Tournament</th><th class="l"></th><th class="l">Opponent</th><th>Result</th><th>Win</th><th>Draw</th><th>Opp Elo</th><th>Elo ±</th></tr></thead><tbody>${gs.map(g=>{let row=gameRow(g,ni,{date:n=>fmtDate(n,ND0),comp:g=>esc(NA.tours[g[5]]),link:i=>nlink(i,y)});if(g[12]){const meWon=(g[12]===1)===(g[1]===ni);row=row.replace(/(<td class="(?:dr)">D [^<]*)/,`$1, ${meWon?'won':'lost'} on pens`)}return row}).join('')}</tbody>`;
+  $('stCard').hidden=true;
+}
+
+/* ---------------- managers ---------------- */
+const mState={k:'g',d:-1};
+function setupMgr(){
+  $('mIn').onchange=()=>{const v=$('mIn').value.trim();const i=MG.people.findIndex(p=>p[0]===v);if(i>=0)go('managers/'+mkey(i))};
+  clubOptions($('mClub'),'—');$('mClub').onchange=()=>{if($('mClub').value)go('managers/club/'+$('mClub').value)};
+  $('mLg').innerHTML=`<option value="">All five</option>`+Object.entries(LGS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+  $('mLg').onchange=$('mMin').onchange=drawMgrTable;sortable($('mTbl'),mState,drawMgrTable);
+  $('mTbl').onclick=e=>{const tr=e.target.closest('tr[data-p]');if(tr)go('managers/'+mkey(+tr.dataset.p))};
+  $('mStops').onclick=e=>{const tr=e.target.closest('tr[data-k]');if(tr)go('season/c/'+tr.dataset.k)};
+}
+function spellTitles(t){const ti=t[0],lg=CL.teams[ti].lg;let n=0,e=0;for(const y of YRS[ti]||[]){const end=DAY0SEASON(y+1)-30;if(end>=t[2]&&end<=t[3]+20&&champOf(lg,y)===ti)n++}for(const f of CL.finals){if(f[0]!==1||finalWinner(f)!==ti)continue;const end=DAY0SEASON(f[1]+1)-30;if(end>=t[2]&&end<=t[3]+20)e++}return[n,e]}
+async function routeMgr(p){
+  await managers();
+  if(!$('mList').options.length)$('mList').innerHTML=MG.people.map(x=>`<option value="${esc(x[0])}">`).join('');
+  if(!MG.agg){const a={};for(const t of MG.ten){const x=a[t[1]]=a[t[1]]||{p:t[1],w:0,d:0,l:0,el:0,n:0,clubs:new Set(),lgs:new Set(),ti:0,ec:0,first:1e9,last:0};const n=t[4]+t[5]+t[6];x.w+=t[4];x.d+=t[5];x.l+=t[6];x.el+=t[9]*n;x.n+=n;x.clubs.add(t[0]);x.lgs.add(CL.teams[t[0]].lg);const [ti,ec]=spellTitles(t);x.ti+=ti;x.ec+=ec;x.first=Math.min(x.first,t[2]);x.last=Math.max(x.last,t[3])}MG.agg=Object.values(a)}
+  drawMgrTable();
+  let spells=null,title='',sub='';
+  if(p[0]==='club'&&TIX[p[1]]!=null){const ti=TIX[p[1]];$('mClub').value=p[1];spells=(MG.byClub[ti]||[]).map(i=>MG.ten[i]);title=CL.teams[ti].nm+': managers';sub=`${spells.length} spells Wikidata records with dates`;$('mStopsH').textContent='Managers';document.documentElement.style.setProperty('--a',CL.teams[ti].c1)}
+  else if(p[0]){const nm=decodeURIComponent(p[0]).replace(/_/g,' ');const pi=MG.people.findIndex(x=>x[0]===nm);if(pi>=0){spells=MG.ten.filter(t=>t[1]===pi);title=MG.people[pi][0];$('mIn').value=title;$('mStopsH').textContent='Spells in charge';const a=MG.agg.find(x=>x.p===pi);sub=`${a.clubs.size} big-five club${a.clubs.size>1?'s':''} · ${dayDate(a.first).getUTCFullYear()}–${dayDate(a.last).getUTCFullYear()}`;document.documentElement.style.setProperty('--a',CL.teams[spells[0][0]].c1)}}
+  $('mBoard').hidden=$('mStopsCard').hidden=!spells;
+  if(!spells)return;
+  let w=0,d=0,l=0,el=0,n=0,ti=0,ec=0;for(const t of spells){const k=t[4]+t[5]+t[6];w+=t[4];d+=t[5];l+=t[6];el+=t[9]*k;n+=k;const [a,b]=spellTitles(t);ti+=a;ec+=b}
+  $('mHead').innerHTML=`${esc(title)}<small>${esc(sub)}</small>`;
+  $('mFacts').innerHTML=[[n,'Games'],[wdl(w,d,l),'W–D–L'],[pct(n?(w+d/2)/n:0),'Points share'],[ti,'League titles'],[ec,'European Cups'],[n?fmtE(el/n):'—','Avg era Elo']].map(([v,k])=>`<div><b>${v}</b><span>${k}</span></div>`).join('');
+  const byClub=p[0]==='club';
+  $('mStops').innerHTML=`<thead><tr><th class="l">${byClub?'Manager':'Club'}</th><th class="l">From</th><th class="l">To</th><th>Games</th><th>W–D–L</th><th>Pts share</th><th>Titles</th><th>Era Elo</th></tr></thead><tbody>${spells.map(t=>{const k=t[4]+t[5]+t[6],[a,b]=spellTitles(t),s=dayDate(t[2]),y=s.getUTCMonth()>=6?s.getUTCFullYear():s.getUTCFullYear()-1,yy=(YRS[t[0]]||[]).includes(y)?y:(YRS[t[0]]||[]).find(z=>z>=y)||y;return `<tr data-k="${CL.teams[t[0]].id}/${yy}"><td class="l">${byClub?mlink(t[1]):sw(t[0])+esc(CL.teams[t[0]].nm)}</td><td class="l">${fmtDate(t[2])}</td><td class="l">${t[3]>=Math.round((Date.parse(M.lastDate)-D0)/864e5)?'—':fmtDate(t[3])}</td><td>${k}</td><td>${wdl(t[4],t[5],t[6])}</td><td>${pct(k?(t[4]+t[5]/2)/k:0)}</td><td>${a?'🏆'.repeat(Math.min(a,6))+(a>6?'+':''):''}${b?' ⭐'.repeat(b):''}</td><td>${fmtE(t[9])}</td></tr>`}).join('')}</tbody>`;
+  $('mBoard').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function drawMgrTable(){
+  if(!MG||!MG.agg)return;const lg=$('mLg').value,min=+$('mMin').value;
+  const key={n:x=>MG.people[x.p][0],g:x=>x.n,p:x=>x.n?(x.w+x.d/2)/x.n:0,t:x=>x.ti*10+x.ec,e:x=>x.n?x.el/x.n:0,f:x=>x.first}[mState.k]||(x=>x.n);
+  const rows=MG.agg.filter(x=>x.n>=min&&(!lg||x.lgs.has(lg))).sort((a,b)=>{const p=key(a),q=key(b);return (p<q?-1:p>q?1:0)*mState.d});
+  const th=(k,l,c='')=>`<th data-k="${k}" class="${c}">${l}${mState.k===k?(mState.d>0?' ▲':' ▼'):''}</th>`;
+  $('mTbl').innerHTML=`<thead><tr>${th('n','Manager','l')}<th class="l">Clubs</th>${th('f','Years')}${th('g','Games')}<th>W–D–L</th>${th('p','Pts share')}${th('t','Titles')}${th('e','Era Elo')}</tr></thead><tbody>${rows.map(x=>`<tr data-p="${x.p}"><td class="l">${esc(MG.people[x.p][0])}</td><td class="l">${[...x.clubs].slice(0,4).map(i=>sw(i)+esc(CL.teams[i].nm)).join(', ')}${x.clubs.size>4?'…':''}</td><td>${dayDate(x.first).getUTCFullYear()}–${dayDate(x.last).getUTCFullYear()}</td><td>${x.n}</td><td>${wdl(x.w,x.d,x.l)}</td><td>${pct(x.n?(x.w+x.d/2)/x.n:0)}</td><td>${x.ti?x.ti+' 🏆':''}${x.ec?' '+x.ec+' ⭐':''}</td><td>${x.n?fmtE(x.el/x.n):''}</td></tr>`).join('')}</tbody>`;
+}
+
+/* ---------------- maps ---------------- */
+let geoP=null;
+function geo(){if(!geoP)geoP=Promise.all([window.topojson?0:loadScript('https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js'),window.d3?0:loadScript('https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js'),J('europe.json')]).then(([,,eu])=>{
+  const proj=d3.geoConicConformal().rotate([-5,0]).center([0,46.2]).parallels([40,55]).scale(1850).translate([400,380]);const pth=d3.geoPath(proj);
+  const o=Object.keys(eu.objects)[0];const svg=topojson.feature(eu,eu.objects[o]).features.map(f=>pth(f)).filter(Boolean).map(d=>`<path d="${d}" fill="var(--bg)" stroke="var(--line)" stroke-width=".8"/>`).join('');
+  return{proj,pth,svg}});return geoP}
+
+/* ---------------- stadiums ---------------- */
+const SD={sel:-1};
+function setupStad(){
+  clubOptions($('stTeam'),'All clubs');$('stLg').innerHTML=`<option value="">All five</option>`+Object.entries(LGS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+  const ys=[];for(let y=1888;y<=M.lastSeason;y++)ys.push(y);for(const s of [$('stFrom'),$('stTo')])s.innerHTML=ys.map(y=>`<option>${y}</option>`).join('');$('stFrom').value=1888;$('stTo').value=M.lastSeason;
+  for(const id of ['stTeam','stLg','stFrom','stTo'])$(id).onchange=()=>{SD.sel=-1;drawStad()};
+  $('stTable').onclick=e=>{const tr=e.target.closest('tr[data-v]');if(tr){SD.sel=+tr.dataset.v;drawStad();$('stDetail').scrollIntoView({behavior:'smooth',block:'center'})}};
+}
+async function routeStad(p){
+  if(!SDM){$('stMapNote').textContent='Loading the grounds…';try{const [d,g]=await Promise.all([J('stadiums.json'),geo()]);SDM=d;SD.geo=g;SD.xy=d.v.map(v=>v[2]==null?null:g.proj([v[3],v[2]]))}catch(e){$('stMapNote').textContent='Could not load the grounds: '+e.message;console.error(e);return}
+    $('stMap').innerHTML=`<g>${SD.geo.svg}</g><g id="stDots"></g>`;
+    $('stMap').onclick=e=>{const c=e.target.closest('[data-v]');if(c){SD.sel=+c.dataset.v;drawStad()}};
+    $('stMap').onmousemove=e=>{const c=e.target.closest('[data-v]'),tip=$('stTip');if(!c){tip.hidden=true;return}const v=SDM.v[+c.dataset.v];tip.hidden=false;tip.innerHTML=`<b>${esc(v[0])}</b><br>${c.dataset.t}`;const bb=$('stMapFig').getBoundingClientRect();tip.style.left=Math.min(e.clientX-bb.left+12,bb.width-220)+'px';tip.style.top=(e.clientY-bb.top-50)+'px'};
+    $('stMap').onmouseleave=()=>$('stTip').hidden=true}
+  if(p[0]&&TIX[p[0]]!=null)$('stTeam').value=p[0];
+  drawStad();
+}
+function drawStad(){
+  if(!SDM)return;const f=+$('stFrom').value,t=+$('stTo').value,tm=$('stTeam').value,lg=$('stLg').value,ti0=tm?TIX[tm]:-1;
+  const by=new Map(),bySea={};
+  for(const r of SDM.g){const [v,ti,s,n,w,d,l,gf,ga,e]=r;if(s<f||s>t)continue;const L=CL.teams[ti].lg;if(lg&&L!==lg)continue;
+    const bs=bySea[L+'|'+s]=bySea[L+'|'+s]||{n:0,p:0};bs.n+=n;bs.p+=(w*2+d)/2;
+    if(ti0>=0&&ti!==ti0)continue;const x=by.get(v)||{n:0,w:0,d:0,l:0,gf:0,ga:0,e:0,tm:{},first:s,last:s};x.n+=n;x.w+=w;x.d+=d;x.l+=l;x.gf+=gf;x.ga+=ga;x.e+=e;x.tm[ti]=(x.tm[ti]||0)+n;x.first=Math.min(x.first,s);x.last=Math.max(x.last,s);by.set(v,x)}
+  const main=x=>+Object.entries(x.tm).sort((a,b)=>b[1]-a[1])[0][0];
+  const arr=[...by.entries()].sort((a,b)=>b[1].n-a[1].n);
+  const mx=Math.max(1,...arr.map(a=>a[1].n));
+  $('stDots').innerHTML=[...arr].reverse().map(([v,x])=>{const p=SD.xy[v];if(!p)return'';const r=3+9*Math.sqrt(x.n/mx),m=main(x),gone=SDM.v[v][6]&&SDM.v[v][6]<=2026;return `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${r.toFixed(1)}" fill="${tc(m)}" fill-opacity="${gone?.35:.85}" stroke="${SD.sel===v?'var(--acc)':'var(--card)'}" stroke-width="${SD.sel===v?3:1}" data-v="${v}" data-t="${esc(Object.keys(x.tm).map(i=>tn(+i)).join(', '))} · ${x.n} home games"/>`}).join('');
+  const edge=x=>x.n?(x.e/x.n):0,fmtEd=v=>(v>=0?'+':'−')+Math.abs(v).toFixed(2);
+  $('stTable').innerHTML=`<thead><tr><th class="l">Ground</th><th class="l">Clubs</th><th>Seasons</th><th>Opened</th><th>Capacity</th><th>Games</th><th>W–D–L</th><th>Pts share</th><th>Home edge</th></tr></thead><tbody>${arr.map(([v,x])=>{const V=SDM.v[v];return `<tr data-v="${v}" class="${SD.sel===v?'sel':''}"><td class="l">${esc(V[0])}</td><td class="l">${Object.keys(x.tm).map(i=>sw(+i)+esc(tn(+i))).join(', ')}</td><td>${x.first}–${x.last}</td><td>${V[5]||''}</td><td>${V[4]?V[4].toLocaleString():''}</td><td>${x.n}</td><td>${wdl(x.w,x.d,x.l)}</td><td>${pct((x.w+x.d/2)/x.n)}</td><td>${fmtEd(edge(x))}</td></tr>`}).join('')}</tbody>`;
+  $('stTable').onclick=e=>{const tr=e.target.closest('tr[data-v]');if(tr){SD.sel=+tr.dataset.v;drawStad();$('stDetail').scrollIntoView({behavior:'smooth',block:'center'})}};
+  if(SD.sel>=0&&by.has(SD.sel)){const x=by.get(SD.sel),V=SDM.v[SD.sel];
+    const seas={};for(const r of SDM.g)if(r[0]===SD.sel&&(ti0<0||r[1]===ti0)){const k=r[1]+'|'+r[2];seas[k]=r}
+    const ss=Object.values(seas).filter(r=>r[3]>=8).map(r=>({r,p:(r[4]+r[6]/2)/r[3]}));ss.sort((a,b)=>b.p-a.p);
+    $('stDetail').innerHTML=`<h2>${esc(V[0])}</h2><p class="note" style="margin:0 0 10px">${V[5]?'Opened '+V[5]+'. ':''}${V[6]?'Closed '+V[6]+'. ':''}${V[4]?'Capacity '+V[4].toLocaleString()+'. ':''}<a href="https://www.wikidata.org/wiki/${V[1]}">Wikidata</a></p>
+    <table><tbody><tr><td>Home league games</td><td>${x.n}</td></tr><tr><td>W–D–L</td><td>${wdl(x.w,x.d,x.l)}</td></tr><tr><td>Goals</td><td>${x.gf}–${x.ga}</td></tr><tr><td>Home edge</td><td>${fmtEd(edge(x))} goals a game</td></tr></tbody></table>
+    <h2 style="font-size:20px;margin-top:14px">Tenants</h2><div class="clist">${Object.entries(x.tm).sort((a,b)=>b[1]-a[1]).map(([i,n])=>`<a href="#team/c/${CL.teams[+i].id}">${sw(+i)}${esc(tn(+i))} · ${n}</a>`).join('')}</div>
+    ${ss.length?`<h2 style="font-size:20px;margin-top:14px">Best and worst home seasons</h2><table><tbody>${[...ss.slice(0,3),...ss.slice(-3).reverse()].map(({r,p})=>`<tr><td class="l">${sLab(r[2])} ${esc(tn(r[1]))}</td><td>${wdl(r[4],r[5],r[6])}</td><td>${pct(p)}</td></tr>`).join('')}</tbody></table>`:''}`;}
+  else $('stDetail').innerHTML=`<h2>Pick a ground</h2><p class="note">${arr.length} grounds in this selection. Each dot is a home ground, sized by home league games and coloured by the club that played there longest; faded dots are grounds that have closed. Tap one.</p>`;
+  drawStadChart(bySea,f,t,lg);
+}
+function drawStadChart(bySea,f,t,lgSel){
+  const svg=$('stChart'),W=svg.clientWidth||900,H=svg.clientHeight||320,L=46,R=70,T=14,B=28;
+  const x0=Math.max(f,1888),x1=Math.min(t,M.lastSeason),lo=.5,hi=.75;
+  const X=s=>L+(s-x0)/Math.max(1,x1-x0)*(W-L-R),Y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+  let g='';for(let v=.5;v<=.75;v+=.05)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${Math.round(v*100)}%</text>`;
+  const step=Math.max(5,Math.ceil((x1-x0)/10/5)*5);for(let y=Math.ceil(x0/step)*step;y<=x1;y+=step)g+=`<text x="${X(y)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mute)">${y}</text>`;
+  const labs=[];for(const lg of Object.keys(LGS)){if(lgSel&&lg!==lgSel)continue;const pts=[];for(let s=x0;s<=x1;s++){const o=bySea[lg+'|'+s];if(o&&o.n>=40)pts.push([s,o.p/o.n])}if(!pts.length)continue;
+    const sm=pts.map(([s])=>{let a=0,n=0;for(const [z,v] of pts)if(Math.abs(z-s)<=2){a+=v;n++}return[s,a/n]});
+    g+=`<path d="${sm.map(([s,v],i)=>(i&&pts[i-1][0]===s-1?'L':'M')+X(s).toFixed(1)+','+Y(Math.max(lo,Math.min(hi,v))).toFixed(1)).join('')}" fill="none" stroke="${LGC[lg]}" stroke-width="2"/>`;
+    const [ls,lv]=sm[sm.length-1];labs.push({x:X(ls)+6,y:Y(Math.max(lo,Math.min(hi,lv))),c:LGC[lg],t:LGN[lg]})}
+  g+=endLabels(labs);
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g;
+  svg.onmousemove=e=>{const r=svg.getBoundingClientRect(),mx=(e.clientX-r.left)*W/r.width,s=Math.round(x0+(mx-L)/(W-L-R)*(x1-x0)),tip=$('stChartTip');const v=Object.keys(LGS).map(lg=>[lg,bySea[lg+'|'+s]]).filter(x=>x[1]&&x[1].n>=40);if(!v.length){tip.hidden=true;return}tip.hidden=false;tip.innerHTML=`<b>${sLab(s)}</b><br>`+v.map(([lg,o])=>`${LGN[lg]}: home side won ${pct(o.p/o.n)} of points`).join('<br>');const bb=svg.parentNode.getBoundingClientRect();tip.style.left=Math.min(e.clientX-bb.left+12,bb.width-260)+'px';tip.style.top='10px'};
+  svg.onmouseleave=()=>$('stChartTip').hidden=true;
+}
+
+/* ---------------- rivalries ---------------- */
+let rvAll=null;
+function setupRiv(){
+  clubOptions($('rvA'));clubOptions($('rvB'));$('rvA').value='real-madrid';$('rvB').value='fc-barcelona';
+  $('rvGo').onclick=()=>go(`rivalries/${$('rvA').value}/${$('rvB').value}`);
+  $('rvSort').onchange=drawRivList;
+  $('rvList').onclick=e=>{const tr=e.target.closest('tr[data-a]');if(tr)go(`rivalries/${CL.teams[+tr.dataset.a].id}/${CL.teams[+tr.dataset.b].id}`)};
+}
+async function routeRiv(p){
+  if(!RVD)RVD=await J('rivalries.json');
+  if(!rvAll){$('rvNote').textContent='Loading every game…';rvAll=await allGames()}
+  drawRivList();
+  if(p[0]&&p[1]&&TIX[p[0]]!=null&&TIX[p[1]]!=null){$('rvA').value=p[0];$('rvB').value=p[1];drawRivPair(TIX[p[0]],TIX[p[1]])}
+  else{$('rvBoard').hidden=$('rvDetail').hidden=$('rvGamesCard').hidden=true}
+}
+function rvGames(a,b){return rvAll.filter(g=>(g[1]===a&&g[2]===b)||(g[1]===b&&g[2]===a))}
+function rvSum(a,gs){let w=0,d=0,l=0,gf=0,ga=0;for(const g of gs){const h=g[1]===a,m=h?g[3]:g[4],o=h?g[4]:g[3];gf+=m;ga+=o;m>o?w++:m<o?l++:d++}return{w,d,l,gf,ga,n:gs.length}}
+function drawRivList(){
+  if(!rvAll)return;const rows=RVD.map(([nm,a,b,src])=>{const s=rvSum(a,rvGames(a,b));return{nm,a,b,src,s}});
+  const k=$('rvSort').value;rows.sort(k==='g'?(p,q)=>q.s.n-p.s.n:k==='e'?(p,q)=>Math.abs(p.s.w-p.s.l)/(p.s.n||1)-Math.abs(q.s.w-q.s.l)/(q.s.n||1):(p,q)=>p.nm.localeCompare(q.nm));
+  $('rvNote').textContent=`${RVD.length} named rivalries: from Wikidata, plus well-known derbies it lacks (marked †). Every meeting in the data counts, league and European.`;
+  $('rvList').innerHTML=`<thead><tr><th class="l">Rivalry</th><th class="l">Clubs</th><th>Meetings</th><th>W–D–L (first club)</th><th>Goals</th></tr></thead><tbody>${rows.map(r=>`<tr data-a="${r.a}" data-b="${r.b}"><td class="l">${esc(r.nm)}${r.src==='h'?' †':''}</td><td class="l">${sw(r.a)}${esc(tn(r.a))} v ${sw(r.b)}${esc(tn(r.b))}</td><td>${r.s.n}</td><td>${wdl(r.s.w,r.s.d,r.s.l)}</td><td>${r.s.gf}–${r.s.ga}</td></tr>`).join('')}</tbody>`;
+}
+function drawRivPair(a,b){
+  const gs=rvGames(a,b),s=rvSum(a,gs),named=RVD.find(r=>(r[1]===a&&r[2]===b)||(r[1]===b&&r[2]===a));
+  document.documentElement.style.setProperty('--a',tc(a));
+  $('rvBoard').hidden=false;$('rvDetail').hidden=$('rvGamesCard').hidden=!gs.length;
+  $('rvHead').innerHTML=`${esc(tn(a))} v ${esc(tn(b))}<small>${named?esc(named[0])+' · ':''}${gs.length} meetings${gs.length?`, ${dayDate(gs[0][0]).getUTCFullYear()} to ${dayDate(gs[gs.length-1][0]).getUTCFullYear()}`:''}</small>`;
+  // streaks
+  let cur=null,len=0,best={},last=null;for(const g of gs){const h=g[1]===a,m=h?g[3]:g[4],o=h?g[4]:g[3];const r=m>o?'a':m<o?'b':'d';if(r===cur)len++;else{cur=r;len=1}if(r!=='d'&&(!best[r]||len>best[r]))best[r]=len;last=[cur,len]}
+  $('rvFacts').innerHTML=[[s.w,esc(tn(a))+' wins'],[s.d,'Draws'],[s.l,esc(tn(b))+' wins'],[`${s.gf}–${s.ga}`,'Goals'],[`${best.a||0} / ${best.b||0}`,'Longest winning run'],[last?(last[0]==='d'?`${last[1]} draw${last[1]>1?'s':''}`:`${last[1]} ${esc(tn(last[0]==='a'?a:b))}`):'—','Current run']].map(([v,k])=>`<div><b>${v}</b><span>${k}</span></div>`).join('');
+  if(!gs.length)return;
+  const svg=$('rvChart'),W=svg.clientWidth||600,H=svg.clientHeight||300,L=40,R=10,T=10,B=26;let lead=0;const pts=gs.map(g=>{const h=g[1]===a,m=h?g[3]:g[4],o=h?g[4]:g[3];lead+=m>o?1:m<o?-1:0;return[g[0],lead,g]});
+  const lo=Math.min(0,...pts.map(p=>p[1])),hi=Math.max(0,...pts.map(p=>p[1])),x0=pts[0][0],x1=pts[pts.length-1][0];
+  const X=d=>L+(d-x0)/Math.max(1,x1-x0)*(W-L-R),Y=v=>T+(hi-v)/Math.max(1,hi-lo)*(H-T-B);
+  let g=`<line x1="${L}" x2="${W-R}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--mute)"/>`;
+  for(const v of [lo,hi])if(v)g+=`<text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${v>0?'+':''}${v}</text>`;
+  const y0=dayDate(x0).getUTCFullYear(),y1=dayDate(x1).getUTCFullYear(),st=Math.max(5,Math.ceil((y1-y0)/8/5)*5);for(let y=Math.ceil(y0/st)*st;y<=y1;y+=st)g+=`<text x="${X((Date.UTC(y,0,1)-D0)/864e5)}" y="${H-6}" text-anchor="middle" font-size="12" fill="var(--mute)">${y}</text>`;
+  g+=`<path d="${pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join('')}" fill="none" stroke="var(--c1)" stroke-width="2"/>`;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g;
+  svg.onmousemove=e=>{const r=svg.getBoundingClientRect(),mx=(e.clientX-r.left)*W/r.width;let bp=null;for(const p of pts){const dx=Math.abs(X(p[0])-mx);if(!bp||dx<bp[0])bp=[dx,p]}const tip=$('rvTip');if(!bp){tip.hidden=true;return}const gm=bp[1][2];tip.hidden=false;tip.innerHTML=`${fmtDate(gm[0])}: ${esc(tn(gm[1]))} ${gm[3]}–${gm[4]} ${esc(tn(gm[2]))}<br>Series ${bp[1][1]>0?esc(tn(a))+' +'+bp[1][1]:bp[1][1]<0?esc(tn(b))+' +'+(-bp[1][1]):'level'}`;const bb=svg.parentNode.getBoundingClientRect();tip.style.left=Math.min(e.clientX-bb.left+12,bb.width-240)+'px';tip.style.top=Math.max(0,e.clientY-bb.top-60)+'px'};
+  svg.onmouseleave=()=>$('rvTip').hidden=true;
+  const dec={};for(const x of gs){const d=Math.floor(dayDate(x[0]).getUTCFullYear()/10)*10;(dec[d]=dec[d]||[]).push(x)}
+  $('rvDec').innerHTML=`<thead><tr><th class="l">Decade</th><th>Games</th><th>W–D–L (${esc(tn(a))})</th><th>Goals</th></tr></thead><tbody>${Object.entries(dec).map(([d,x])=>{const z=rvSum(a,x);return `<tr><td class="l">${d}s</td><td>${z.n}</td><td>${wdl(z.w,z.d,z.l)}</td><td>${z.gf}–${z.ga}</td></tr>`}).join('')}</tbody>`;
+  const up=gs.filter(g=>g[3]!==g[4]).map(g=>({g,p:g[3]>g[4]?g[10]/1000:1-(g[10]+g[11])/1000})).sort((x,y)=>x.p-y.p).slice(0,5);
+  $('rvUp').innerHTML=`<tbody>${up.map(({g,p})=>`<tr><td class="l">${fmtDate(g[0])}</td><td class="l">${esc(tn(g[1]))} ${g[3]}–${g[4]} ${esc(tn(g[2]))}</td><td>${pct(p)}</td></tr>`).join('')}</tbody>`;
+  $('rvGames').innerHTML=`<thead><tr><th class="l">Date</th><th class="l">Comp</th><th class="l">Home</th><th>Score</th><th class="l">Away</th><th>Home win</th><th>Draw</th></tr></thead><tbody>${[...gs].reverse().map(g=>`<tr><td class="l"><a class="lk" href="#season/c/${CL.teams[g[1]].id}/${g[13]}">${fmtDate(g[0])}</a></td><td class="l">${g[5]?`<span class="badge">${COMPS[g[5]]}</span>`:'League'}</td><td class="l">${sw(g[1])}${esc(tn(g[1]))}</td><td>${g[3]}–${g[4]}${g[6]===1?' aet':g[6]===2?' pens':''}</td><td class="l">${sw(g[2])}${esc(tn(g[2]))}</td><td>${pct(g[10]/1000)}</td><td>${pct(g[11]/1000)}</td></tr>`).join('')}</tbody>`;
+}
+
+/* ---------------- fanbase ---------------- */
+// every setting here is a judgment (README, "Fanbase"): distances in km, pulls from honours and top-flight seasons
+const FNP={d0:15,gamma:2.2,nu:0.2,kappa:1.2,alpha:1,beta:0.5,decay:0.97,tdecay:0.97,wTitle:1,wTop4:0.25,wSeason:0.1,wEuro:1.5,wEuroFinal:0.5,window:30,fade:0.93};
+const FN={y:2025,team:'',timer:null,cache:{}};
+function setupFan(){
+  const ys=[];for(let y=M.lastSeason;y>=1888;y--)ys.push(y);$('fnYear').innerHTML=ys.map(y=>`<option value="${y}">${sLab(y)}</option>`).join('');
+  clubOptions($('fnTeam'),'Each region’s favourite');
+  $('fnYear').onchange=()=>go(`fanbase/${$('fnYear').value}${$('fnTeam').value?'/'+$('fnTeam').value:''}`);
+  $('fnTeam').onchange=$('fnYear').onchange;
+  $('fnPlay').onclick=()=>{if(FN.timer){clearInterval(FN.timer);FN.timer=null;$('fnPlay').textContent='▶ Play';return}$('fnPlay').textContent='❚❚ Pause';let y=+$('fnYear').value;if(y>=M.lastSeason)y=1888;FN.timer=setInterval(()=>{y+=1;if(y>M.lastSeason){clearInterval(FN.timer);FN.timer=null;$('fnPlay').textContent='▶ Play';return}$('fnYear').value=y;FN.y=y;drawFan()},350)};
+  $('fnRank').onclick=e=>{const tr=e.target.closest('tr[data-id]');if(tr)go(`fanbase/${$('fnYear').value}/${tr.dataset.id}`)};
+}
+async function routeFan(p){
+  if(!FBD){$('fnNote').textContent='Loading the map…';try{const [d,g]=await Promise.all([J('fanbase.json'),geo()]);FBD=d;FN.geo=g;
+      const fs=topojson.feature(d.topo,d.topo.objects.r).features;FN.paths=fs.map(f=>g.pth(f));FN.cent=fs.map(f=>d3.geoCentroid(f));
+      FN.sx={};for(const r of CL.seasons)FN.sx[r[0]+'|'+r[1]]=r;
+      $('fnMap').innerHTML=`<g>${g.svg}</g><g id="fnRegs">${FN.paths.map((d,i)=>`<path d="${d}" data-i="${i}" stroke="var(--card)" stroke-width=".3"/>`).join('')}</g><g id="fnPins"></g>`;
+      $('fnMap').onmousemove=e=>{const c=e.target.closest('[data-i]'),tip=$('fnTip');if(!c){tip.hidden=true;return}const i=+c.dataset.i,m=fnModel(FN.y),r=FBD.r[i];const sh=m.sh[i];tip.hidden=false;tip.innerHTML=`<b>${esc(r[1])}</b> · ${(r[3]/1e6).toFixed(2)}M people<br>`+(sh?sh.slice(0,3).map(([ti,v])=>`${sw(ti)}${esc(tn(ti))} ${pct(v)}`).join('<br>'):'');const bb=$('fnMap').parentNode.getBoundingClientRect();tip.style.left=Math.min(e.clientX-bb.left+12,bb.width-230)+'px';tip.style.top=(e.clientY-bb.top-70)+'px'};
+      $('fnMap').onmouseleave=()=>$('fnTip').hidden=true;
+    }catch(e){$('fnNote').textContent='Could not load the map: '+e.message;console.error(e);return}}
+  let y=+p[0];if(!(y>=1888&&y<=M.lastSeason))y=M.lastSeason-1;FN.y=y;$('fnYear').value=y;
+  FN.team=p[1]&&TIX[p[1]]!=null?p[1]:'';$('fnTeam').value=FN.team;
+  drawFan();
+}
+const kmDist=(a,b)=>{const k=Math.PI/180,dx=(b[0]-a[0])*k*Math.cos((a[1]+b[1])/2*k),dy=(b[1]-a[1])*k;return 6371*Math.sqrt(dx*dx+dy*dy)};
+function fnPull(ti,y){
+  const t=CL.teams[ti];let succ=0,ten=0;
+  for(const s of YRS[ti]){if(s>y)break;const r=FN.sx[ti+'|'+s],age=y-s;const dk=Math.pow(FNP.decay,age),tk=Math.pow(FNP.tdecay,age);
+    let v=FNP.wSeason;if(champOf(t.lg,s)===ti||(s===M.lastSeason&&false))v+=FNP.wTitle;if(r[2]<=4)v+=FNP.wTop4;succ+=v*dk;ten+=tk}
+  for(const f of CL.finals){if(f[1]>y||f[0]!==1)continue;if(f[2]!==ti&&f[3]!==ti)continue;const win=finalWinner(f)===ti;succ+=(win?FNP.wEuro:FNP.wEuroFinal)*Math.pow(FNP.decay,y-f[1])}
+  return Math.pow(1+succ,FNP.alpha)*Math.pow(1+ten,FNP.beta);
+}
+function fnLoc(ti,y){const r=FBD.loc[ti];if(!r)return null;let c=r[0];for(const x of r){if(x[0]>y)break;c=x}return[c[2],c[1]]}
+function fnModel(y){
+  if(FN.cache[y])return FN.cache[y];
+  const byLg={};for(const r of CL.seasons){if(r[1]>y||r[1]<y-FNP.window)continue;const lg=CL.teams[r[0]].lg;(byLg[lg]=byLg[lg]||new Set()).add(r[0])}
+  const clubs={};for(const [lg,set] of Object.entries(byLg)){clubs[lg]=[...set].map(ti=>{const last=Math.max(...YRS[ti].filter(s=>s<=y));const fade=Math.pow(FNP.fade,y-last);return{ti,A:fnPull(ti,y)*fade,loc:fnLoc(ti,y)}}).filter(c=>c.loc)}
+  const sh=[],tot={};
+  FBD.r.forEach((r,i)=>{const cs=clubs[r[2]];if(!cs||!cs.length){sh.push(null);return}const c=FN.cent[i];let sw=0,sn=0;const w=cs.map(x=>{const v=x.A*Math.pow(kmDist(c,x.loc)+FNP.d0,-FNP.gamma);sw+=v;return v});const nat=cs.map(x=>{const v=Math.pow(x.A,FNP.kappa);sn+=v;return v});
+    const out=cs.map((x,k)=>[x.ti,(1-FNP.nu)*w[k]/sw+FNP.nu*nat[k]/sn]).sort((a,b)=>b[1]-a[1]);sh.push(out);for(const [ti,v] of out)tot[ti]=(tot[ti]||0)+v*r[3]});
+  return FN.cache[y]={sh,tot};
+}
+function drawFan(){
+  if(!FBD)return;const y=FN.y,m=fnModel(y),team=FN.team?TIX[FN.team]:-1;
+  const regs=$('fnRegs').children;
+  for(let i=0;i<regs.length;i++){const s=m.sh[i];if(!s){regs[i].setAttribute('fill','var(--bg)');continue}
+    if(team>=0){const v=(s.find(x=>x[0]===team)||[0,0])[1];regs[i].setAttribute('fill',tc(team));regs[i].setAttribute('fill-opacity',Math.min(1,v*1.6).toFixed(2))}
+    else{regs[i].setAttribute('fill',tc(s[0][0]));regs[i].setAttribute('fill-opacity',(0.35+Math.min(.65,s[0][1]*1.3)).toFixed(2))}}
+  const tot=Object.entries(m.tot).map(([ti,v])=>[+ti,v]).sort((a,b)=>b[1]-a[1]);
+  const lead={};m.sh.forEach(s=>{if(s)lead[s[0][0]]=(lead[s[0][0]]||0)+1});
+  $('fnRankH').textContent=`Biggest followings, ${sLab(y)}`;
+  $('fnRank').innerHTML=`<thead><tr><th>#</th><th class="l">Club</th><th>Fans (model)</th><th>Regions led</th></tr></thead><tbody>${tot.slice(0,60).map(([ti,v],i)=>`<tr data-id="${CL.teams[ti].id}" class="${ti===team?'sel':''}"><td>${i+1}</td><td class="l">${sw(ti)}${esc(tn(ti))} <small style="color:var(--mute)">${LGN[CL.teams[ti].lg]}</small></td><td>${(v/1e6).toFixed(1)}M</td><td>${lead[ti]||''}</td></tr>`).join('')}</tbody>`;
+  $('fnNote').textContent=team>=0?`Shading: ${tn(team)}'s modelled share of each region. Tap the map for a region's split.`:'Each region in its favourite club’s colour, stronger where the lead is bigger. Clubs counted: those in the top flight at some point in the 30 seasons up to this one.';
+  const pins=[];for(const lg of Object.keys(LGS))for(const ti of new Set(CL.seasons.filter(r=>r[1]===y&&CL.teams[r[0]].lg===lg).map(r=>r[0]))){const l=fnLoc(ti,y);if(!l)continue;const p=FN.geo.proj(l);if(p)pins.push(`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.2" fill="#fff" stroke="#000" stroke-width=".6"/>`)}
+  $('fnPins').innerHTML=pins.join('');
+}
+
+/* ---------------- TV ---------------- */
+const TVC={eng:'England / UK',ger:'Germany',fra:'France',esp:'Spain',can:'Canada'};
+function setupTV(){$('tvC').innerHTML=`<option value="">All countries</option>`+Object.entries(TVC).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');$('tvC').onchange=()=>go('ratings/'+$('tvC').value)}
+async function routeTV(p){
+  if(!TVD)TVD=await J('tv.json');const c=TVC[p[0]]?p[0]:'';$('tvC').value=c;
+  const rows=TVD.filter(r=>!c||r.c===c).sort((a,b)=>b.v-a.v);
+  $('tvTbl').innerHTML=`<thead><tr><th>#</th><th class="l">Broadcast</th><th class="l">Country</th><th>Year</th><th>Viewers</th><th class="l">Channel</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${i+1}</td><td class="l">${esc(r.e)}</td><td class="l">${TVC[r.c]}</td><td>${r.y}</td><td>${r.v.toFixed(2)}M</td><td class="l">${esc(r.n)}</td></tr>`).join('')}</tbody>`;
+  const svg=$('tvChart'),W=svg.clientWidth||900,H=svg.clientHeight||360,L=46,R=14,T=14,B=28;const x0=1960,x1=2027,hi=Math.ceil(Math.max(...rows.map(r=>r.v),1)/5)*5;
+  const X=y=>L+(y-x0)/(x1-x0)*(W-L-R),Y=v=>T+(hi-v)/hi*(H-T-B);const CC={eng:'#c8102e',ger:'#555',fra:'#1f4e9e',esp:'#f1b600',can:'#8e44ad'};
+  let g='';for(let v=0;v<=hi;v+=5)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${v}M</text>`;
+  for(let y=1960;y<=2020;y+=10)g+=`<text x="${X(y)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mute)">${y}</text>`;
+  g+=rows.map((r,i)=>`<circle cx="${X(r.y+.5).toFixed(1)}" cy="${Y(r.v).toFixed(1)}" r="5" fill="${CC[r.c]}" fill-opacity=".75" stroke="var(--card)" data-i="${i}"/>`).join('');
+  g+=Object.entries(TVC).filter(([k])=>!c||k===c).map(([k,v],i)=>`<circle cx="${L+10}" cy="${T+10+i*16}" r="5" fill="${CC[k]}"/><text x="${L+20}" y="${T+14+i*16}" font-size="12" fill="var(--mute)">${v}</text>`).join('');
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g;
+  svg.onmousemove=e=>{const el=e.target.closest('[data-i]'),tip=$('tvTip');if(!el){tip.hidden=true;return}const r=rows[+el.dataset.i];tip.hidden=false;tip.innerHTML=`<b>${esc(r.e)}</b><br>${TVC[r.c]}, ${r.y}: ${r.v.toFixed(2)} million`;const bb=svg.parentNode.getBoundingClientRect();tip.style.left=Math.min(e.clientX-bb.left+12,bb.width-280)+'px';tip.style.top=Math.max(0,e.clientY-bb.top-60)+'px'};
+  svg.onmouseleave=()=>$('tvTip').hidden=true;
+}
+
+/* ---------------- titles ---------------- */
+function setupTit(){
+  $('tiK').innerHTML=Object.entries(LGS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')+`<option value="ec">European Cup / Champions League</option><option value="uc">UEFA Cup / Europa League</option><option value="wc">FIFA World Cup</option><option value="eu">UEFA European Championship</option><option value="ca">Copa América</option><option value="af">Africa Cup of Nations</option><option value="as">AFC Asian Cup</option><option value="gc">Gold Cup</option>`;
+  $('tiK').onchange=()=>go('titles/'+$('tiK').value);seg('tiSort',()=>routeTit([$('tiK').value]));
+  $('tiTbl').onclick=e=>{const tr=e.target.closest('tr[data-h]');if(tr)go(tr.dataset.h)};$('tiCount').onclick=$('tiTbl').onclick;
+}
+const TIT={wc:'FIFA World Cup',eu:'UEFA Euro',ca:'Copa América',af:'African Cup of Nations',as:'AFC Asian Cup',gc:'Gold Cup'};
+async function routeTit(p){
+  const k=p[0]&&($('tiK').querySelector(`option[value="${p[0]}"]`))?p[0]:'eng';$('tiK').value=k;const byE=segv('tiSort')==='e';
+  let rows=[],count={},note='';
+  if(LGS[k]){for(let s=M.firstSeason[k];s<M.lastSeason;s++){const c=champOf(k,s);if(c==null)continue;const r=SX[c+'|'+s];rows.push({s,lab:sLab(s),ti:c,r,e:eraE(r),txt:`${wdl(r[5],r[6],r[7])}, ${r[10]} pts`,h:`season/c/${CL.teams[c].id}/${s}`});count[c]=(count[c]||0)+1}
+    note='Champion = top of the table from the results (points, then goal difference and goals). Titles decided by point deductions or stripped afterwards (Juventus 2004–05 and 2005–06, Marseille 1992–93) follow the results here.'}
+  else if(k==='ec'||k==='uc'){const c=k==='ec'?1:2;for(const f of CL.finals){if(f[0]!==c||!realFinal(f))continue;const w=finalWinner(f);const r=w!=null&&w<NT?SX[w+'|'+f[1]]:null;rows.push({s:f[1],lab:sLab(f[1]),ti:w,r,e:r?eraE(r):null,txt:`${tn(f[2])} ${f[4]}–${f[5]}${f[6]===1?' aet':f[6]===2?' (pens)':''} ${tn(f[3])}`,h:w!=null&&w<NT?`season/c/${CL.teams[w].id}/${f[1]}`:''});if(w!=null)count[w]=(count[w]||0)+1}
+    note=k==='ec'?'Finals with at least one big-five club; a shootout winner is noted by hand where the score is level.':'Single-match finals with a big-five club (from 1997–98; the earlier finals were two-legged and are not picked out here).'}
+  else{await nations();const tid=NA.tours.indexOf(TIT[k]);for(const c of NA.champs){if(c[0]!==tid)continue;rows.push({s:c[1],lab:String(c[1]),ni:c[2],e:(NX[c[2]+'|'+c[1]]||[])[8],txt:`beat ${nName(c[3],c[1])}${c[4]?' (final group)':' in the final'}`,h:`season/n/${slug(NA.names[c[2]])}/${c[1]}`});count['n'+c[2]]=(count['n'+c[2]]||0)+1}
+    note='The winner of each edition’s last match, or the leader of a final round-robin; editions are named for the year they began. Elo is the champion’s at the end of that year.'}
+  rows.sort(byE?(a,b)=>(b.e||0)-(a.e||0):(a,b)=>b.s-a.s);
+  $('tiH').textContent=$('tiK').selectedOptions[0].textContent;$('tiNote').textContent=note;
+  const nm=x=>x.ni!=null?esc(nName(x.ni,x.s)):x.ti!=null?sw(x.ti)+esc(tn(x.ti)):'—';
+  $('tiTbl').innerHTML=`<thead><tr><th class="l">Season</th><th class="l">Champion</th><th class="l"></th><th>${LGS[k]||k==='ec'||k==='uc'?'Era Elo':'Elo'}</th></tr></thead><tbody>${rows.map(x=>`<tr data-h="${x.h}"><td class="l">${x.lab}</td><td class="l">${nm(x)}</td><td class="l">${esc(x.txt)}</td><td>${x.e!=null?fmtE(x.e):''}</td></tr>`).join('')}</tbody>`;
+  const cs=Object.entries(count).sort((a,b)=>b[1]-a[1]);
+  $('tiCount').innerHTML=`<thead><tr><th class="l">Team</th><th>Titles</th></tr></thead><tbody>${cs.map(([key,n])=>{const isN=key[0]==='n',i=isN?+key.slice(1):+key;return `<tr data-h="${isN?'team/n/'+slug(NA.names[i]):i<NT?'team/c/'+CL.teams[i].id:''}"><td class="l">${isN?esc(NA.names[i]):sw(i)+esc(tn(i))}</td><td>${n}</td></tr>`}).join('')}</tbody>`;
+}
+
+/* ---------------- upsets ---------------- */
+let uMode='c';
+function setupUp(){
+  seg('uMode',v=>go('upsets/'+v));
+  $('uKind').onchange=$('uTeam').onchange=$('uSpan').onchange=()=>drawUp();
+}
+async function routeUp(p){
+  if(!UPD){UPD=await J('upsets.json');UPD.c.sort((a,b)=>a[12]-b[12]);UPD.n.sort((a,b)=>a[12]-b[12])}
+  const mode=p[0]==='n'?'n':'c';if(mode==='n')await nations();
+  if(mode!==uMode||!$('uKind').options.length||$('uKind').dataset.mode!==mode){uMode=mode;setSeg('uMode',mode);$('uKind').dataset.mode=mode;
+    $('uKind').innerHTML=mode==='c'?`<option value="">League and Europe</option><option value="0">League only</option><option value="1">European Cup</option><option value="2">UEFA Cup</option>`:`<option value="">All internationals</option><option value="c">Competitive only</option><option value="wc">World Cup finals</option>`;
+    if(mode==='c')clubOptions($('uTeam'),'Any club');else{nationOptions($('uTeam'));$('uTeam').insertAdjacentHTML('afterbegin','<option value="">Any team</option>');$('uTeam').value=''}
+    $('uChartCard').hidden=mode==='n'}
+  drawUp();
+}
+function drawUp(){
+  const k=$('uKind').value,tm=$('uTeam').value,since=+$('uSpan').value;let rows;
+  if(uMode==='c'){const ti=tm?TIX[tm]:-1;rows=UPD.c.filter(g=>(k===''||g[5]===+k)&&(ti<0||g[1]===ti||g[2]===ti)&&dayDate(g[0]).getUTCFullYear()>=since).slice(0,100);
+    $('uTbl').innerHTML=`<thead><tr><th>#</th><th class="l">Date</th><th class="l">Comp</th><th class="l">Winner</th><th>Score</th><th class="l">Loser</th><th>Winner's chance</th></tr></thead><tbody>${rows.map((g,i)=>{const hw=g[3]>g[4],w=hw?g[1]:g[2],l=hw?g[2]:g[1];return `<tr><td>${i+1}</td><td class="l">${fmtDate(g[0])}</td><td class="l">${COMP[g[5]]}</td><td class="l">${tlink(w,g[13])} <small style="color:var(--mute)">${hw?'home':'away'}</small></td><td>${Math.max(g[3],g[4])}–${Math.min(g[3],g[4])}</td><td class="l">${tlink(l,g[13])}</td><td>${(g[12]/10).toFixed(1)}%</td></tr>`}).join('')}</tbody>`;drawUpChart()}
+  else{const ni=tm?NIX[tm]:-1;const wc=NA.tours.indexOf('FIFA World Cup');rows=UPD.n.filter(g=>(k===''||(k==='c'&&NA.tours[g[5]]!=='Friendly')||(k==='wc'&&g[5]===wc))&&(ni<0||g[1]===ni||g[2]===ni)&&dayDate(g[0],ND0).getUTCFullYear()>=since).slice(0,100);
+    $('uTbl').innerHTML=`<thead><tr><th>#</th><th class="l">Date</th><th class="l">Tournament</th><th class="l">Winner</th><th>Score</th><th class="l">Loser</th><th>Winner's chance</th></tr></thead><tbody>${rows.map((g,i)=>{const hw=g[3]>g[4],w=hw?g[1]:g[2],l=hw?g[2]:g[1],y=dayDate(g[0],ND0).getUTCFullYear();return `<tr><td>${i+1}</td><td class="l">${fmtDate(g[0],ND0)}</td><td class="l">${esc(NA.tours[g[5]])}</td><td class="l">${nlink(w,y)}</td><td>${Math.max(g[3],g[4])}–${Math.min(g[3],g[4])}</td><td class="l">${nlink(l,y)}</td><td>${(g[12]/10).toFixed(1)}%</td></tr>`}).join('')}</tbody>`}
+}
+function drawUpChart(){
+  const svg=$('uChart'),W=svg.clientWidth||900,H=svg.clientHeight||300,L=46,R=14,T=14,B=28;const by={};
+  for(const [key,[u,n]] of Object.entries(UPD.share)){const s=+key.split('|')[1];const x=by[s]=by[s]||[0,0];x[0]+=u;x[1]+=n}
+  const ys=Object.keys(by).map(Number).filter(s=>by[s][1]>=100).sort((a,b)=>a-b);const x0=ys[0],x1=ys[ys.length-1],lo=.15,hi=.45;
+  const X=s=>L+(s-x0)/(x1-x0)*(W-L-R),Y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+  let g='';for(let v=.15;v<=.451;v+=.05)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${Math.round(v*100)}%</text>`;
+  for(let y=Math.ceil(x0/10)*10;y<=x1;y+=10)g+=`<text x="${X(y)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mute)">${y}</text>`;
+  g+=ys.map(s=>`<circle cx="${X(s).toFixed(1)}" cy="${Y(by[s][0]/by[s][1]).toFixed(1)}" r="3" fill="var(--c1)" opacity=".7" data-s="${s}"/>`).join('');
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g;
+  svg.onmousemove=e=>{const c=e.target.closest('[data-s]'),tip=$('uTip');if(!c){tip.hidden=true;return}const s=+c.dataset.s;tip.hidden=false;tip.innerHTML=`<b>${sLab(s)}</b>: underdogs won ${pct(by[s][0]/by[s][1])} of ${by[s][1]} decided games`;const bb=svg.parentNode.getBoundingClientRect();tip.style.left=Math.min(e.clientX-bb.left+12,bb.width-240)+'px';tip.style.top=Math.max(0,e.clientY-bb.top-50)+'px'};
+  svg.onmouseleave=()=>$('uTip').hidden=true;
+}
+</script>
+</body>
+</html>
