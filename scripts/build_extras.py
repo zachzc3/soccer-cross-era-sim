@@ -249,8 +249,59 @@ def rivalries():
         if (a, b) not in seen:
             seen.add((a, b))
             out.append([nm, a, b, 'h'])
+    # Know Rivalry fan points (knowrivalry.com, CC BY-SA): English clubs only so far; the other four leagues'
+    # surveys are still collecting data. Each pair gets [points A's fans give B, points B's fans give A].
+    kr = kr_points()
+    idx = {(r[1], r[2]): r for r in out}
+    for (a, b), (pa, pb) in kr.items():
+        if (a, b) in idx:
+            idx[(a, b)] += [pa, pb]
+        else:
+            r = [C['teams'][a]['nm'] + ' v ' + C['teams'][b]['nm'], a, b, 'k', pa, pb]
+            out.append(r)
+            idx[(a, b)] = r
+    for r in out:
+        if len(r) == 4:
+            r += [None, None]
     json.dump(out, open('rivalries.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-    print('rivalries', len(out))
+    print('rivalries', len(out), 'with fan points', sum(r[4] is not None for r in out))
+
+
+KR_ID = {'grimsby-town-f-c': 'grimsby-town', 'bournemouth': 'afc-bournemouth', 'brighton': 'brighton-hove-albion', 'newcastle': 'newcastle-united',
+         'leeds': 'leeds-united', 'derby': 'derby-county', 'coventry': 'coventry-city', 'tottenham': 'tottenham-hotspur',
+         'wolves': 'wolverhampton-wanderers', 'wolverhampton': 'wolverhampton-wanderers', 'west-ham': 'west-ham-united',
+         'west-brom': 'west-bromwich-albion', 'sheffield-utd': 'sheffield-united', 'sheffield-wed': 'sheffield-wednesday',
+         'qpr': 'queens-park-rangers', 'blackburn': 'blackburn-rovers', 'bolton': 'bolton-wanderers',
+         'norwich': 'norwich-city', 'stoke': 'stoke-city', 'swansea': 'swansea-city', 'cardiff': 'cardiff-city',
+         'hull': 'hull-city', 'leicester': 'leicester-city', 'birmingham': 'birmingham-city', 'luton': 'luton-town',
+         'ipswich': 'ipswich-town', 'huddersfield': 'huddersfield-town', 'preston': 'preston-north-end',
+         'charlton': 'charlton-athletic', 'wigan': 'wigan-athletic', 'oldham': 'oldham-athletic', 'bradford': 'bradford-city',
+         'notts-county': 'notts-county', 'portsmouth': 'portsmouth', 'plymouth': 'plymouth-argyle'}
+
+
+def kr_points():
+    import glob
+    row = re.compile(r'href="(?:https://knowrivalry.com)?/team/([a-z0-9-]+)/rival/([a-z0-9-]+)/".*?team-a-pts">([\d.]+)<'
+                     r'.*?total-pts">([\d.]+)<.*?team-b-pts">([\d.]+)<', re.S)
+    def club(slug):
+        base = re.sub(r'-\d+$', '', slug)
+        for k in (KR_ID.get(base), base, base + '-fc', base + '-city', base + '-united', base + '-town'):
+            if k and k in TIX:
+                return TIX[k]
+        return None
+    pairs, missing = {}, set()
+    for f in glob.glob('raw/kr/team-*.html'):
+        for a, b, pa, tot, pb in row.findall(open(f, encoding='utf-8').read()):
+            ia, ib = club(a), club(b)
+            if ia is None or ib is None:
+                missing |= {x for x, i in ((a, ia), (b, ib)) if i is None}
+                continue
+            if ia == ib:
+                continue
+            key = tuple(sorted((ia, ib)))
+            pairs[key] = (float(pa), float(pb)) if key == (ia, ib) else (float(pb), float(pa))
+    print('know rivalry pairs', len(pairs), '| clubs not in the big five:', len(missing))
+    return pairs
 
 
 if __name__ == '__main__':
