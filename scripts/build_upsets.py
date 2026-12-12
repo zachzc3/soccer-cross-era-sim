@@ -1,11 +1,12 @@
 """Biggest upsets (lowest pregame win chance for the winner) and the underdog's win share by season.
 
-python -I scripts/build_upsets.py     (needs games-*.json, clubs.json, nations.json) -> upsets.json
+python -I scripts/build_upsets.py     (needs games-*.json, clubs.json) -> upsets.json
+
+The national-team upsets are built in the national site's repo (zachzc3/national-soccer-cross-era-sim).
 """
 import json, datetime, collections
 
 C = json.load(open('clubs.json', encoding='utf-8'))
-NA = json.load(open('nations.json', encoding='utf-8'))
 NT = len(C['teams'])
 G = {}
 for lg in ('eng', 'esp', 'ger', 'ita', 'fra'):
@@ -60,13 +61,6 @@ def keep(rows, year, teams, per_team):
 
 
 club_rows = keep(club, lambda g: (D0 + datetime.timedelta(days=g[0])).year, set(range(NT)), 15)
-nat = []
-for g in NA['games']:
-    p = chance(g)
-    if p is not None and p < 0.15:
-        nat.append(g[:12] + [round(p * 1000)])
-N0 = datetime.date(1872, 1, 1)
-nat_rows = keep(nat, lambda g: (N0 + datetime.timedelta(days=g[0])).year, set(range(len(NA['names']))), 10)
-json.dump(dict(c=club_rows, n=nat_rows, share={k: [v[0], v[1]] for k, v in share.items()}),
+json.dump(dict(c=club_rows, share={k: [v[0], v[1]] for k, v in share.items()}),
           open('upsets.json', 'w', encoding='utf-8'), separators=(',', ':'))
-print(len(club), len(nat), 'kept', len(club_rows), len(nat_rows))
+print(len(club), 'kept', len(club_rows))

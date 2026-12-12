@@ -1,29 +1,29 @@
-# Cross-Era Soccer Simulator
+# Cross-Era Club Soccer Simulator
 
-Pick any two club seasons from the top flights of England (1888 on), Spain (1928), Italy (1929), France (1933) and Germany's Bundesliga (1963), or any two men's national teams from 1872 on, and play the game 10,000 times. Say, Sacchi's 1988–89 Milan against Guardiola's 2022–23 City, or Brazil 1970 against Spain 2010. A companion to the [NFL](https://zachzc3.github.io/nfl-cross-era-sim/) and [college football](https://zachzc3.github.io/cfb-cross-era-sim/) simulators, with the same look.
+Pick any two club seasons from the top flights of England (1888 on), Spain (1928), Italy (1929), France (1933) and Germany's Bundesliga (1963), and play the game 10,000 times. Say, Sacchi's 1988–89 Milan against Guardiola's 2022–23 City. National teams have their own site, the [international soccer simulator](https://zachzc3.github.io/national-soccer-cross-era-sim/) ([repo](https://github.com/zachzc3/national-soccer-cross-era-sim)); old national-team links here forward to it. A companion to the [NFL](https://zachzc3.github.io/nfl-cross-era-sim/) and [college football](https://zachzc3.github.io/cfb-cross-era-sim/) simulators, with the same look.
 
 Live: https://zachzc3.github.io/soccer-cross-era-sim/
 
 ## Tabs
 
-- **Head to head** (`#sim/c/ac-milan-1988/manchester-city-2022/n`, or `#sim/n/brazil-1970/spain-2010/n`): clubs or national teams. A scoreboard with win, draw and loss odds, expected goals, the most likely score, a histogram of the 10,000 goal differences, the most common scores and a tale of the tape. Options:
+- **Head to head** (`#sim/c/ac-milan-1988/manchester-city-2022/n`): a scoreboard with win, draw and loss odds, expected goals, the most likely score, a histogram of the 10,000 goal differences, the most common scores and a tale of the tape. Options:
   - venue: neutral or either side at home;
-  - model: Elo, goals or a blend (clubs);
+  - model: Elo, goals or a blend;
   - scoring: today's goals per game or either team's era;
   - format: a league game, or a knockout with extra time and penalties.
 
-  Below that, a table of the best club seasons by era Elo (by league and span) or the best national-team years, which can be loaded into either slot. Every matchup has its own link. A season key is the year the season began: `2016` is 2016–17.
-- **Elo by team** (`#elo/c/real-madrid,fc-barcelona/1928-2026`): up to three clubs or national teams game by game, raw or era Elo. Each line marks its peak (★), its low (▼) and its league titles (◆). For clubs, a chart shows each league's average Elo by season.
-- **Team history** (`#team/c/arsenal`, `#team/n/italy`): honours (league titles, European Cups, UEFA Cups since 1997–98, international titles), records and every season with finish, record, European games, Elo, era Elo and manager.
-- **Season** (`#season/c/liverpool/2019`, `#season/n/brazil/1970`): every game with the pregame win and draw chance and the Elo change, plus the league table.
+  Below that, a table of the best club seasons by era Elo (by league and span), which can be loaded into either slot. Every matchup has its own link. A season key is the year the season began: `2016` is 2016–17.
+- **Elo by team** (`#elo/c/real-madrid,fc-barcelona/1928-2026`): up to three clubs game by game, raw or era Elo. Each line marks its peak (★), its low (▼) and its league titles (◆). A chart shows each league's average Elo by season.
+- **Team history** (`#team/c/arsenal`): honours (league titles, domestic cups, European Cups and other European trophies), records and every season with finish, record, European games, Elo, era Elo and manager.
+- **Season** (`#season/c/liverpool/2019`): every game with the pregame win and draw chance and the Elo change, plus the league table.
 - **Managers** (`#managers/Arrigo_Sacchi`, `#managers/club/real-madrid`): every big-five manager Wikidata records with dates (1,357 people, 1,744 spells), each spell's league and European record from the games, titles won and his clubs' average era Elo. A sortable table of everyone.
 - **Stadiums** (`#stadiums/arsenal`): the clubs' home grounds on one map, which zooms (wheel, pinch or the buttons) and fits itself to the club or league picked. Each dot is coloured by the club that played there longest and sized by home league games; grounds that have closed are faded. A table gives each ground's record and home edge (goals a game better than the two clubs' Elo predicted on a neutral field), with each ground's best and worst home seasons. A chart shows the home side's share of points by league and season.
 - **Rivalries** (`#rivalries/real-madrid/fc-barcelona`): named rivalries from Wikidata, a hand list of derbies it lacks, and the pairs in the Know Rivalry fan surveys with their rivalry points (English clubs only: the other four leagues' surveys are still collecting data), or any two clubs. Each series has its record, longest and current runs, the series lead game by game, records by decade, the biggest upsets and every meeting.
 - **Fanbase** (`#fanbase/1960/juventus`): a model of each club's following in the 802 NUTS-3 regions of England and Wales, Spain, Germany, Italy and France, for any season since 1888. The map shows each region's favourite club, or one club's share shaded; Play runs through the years, and the map zooms. Clubs are ranked by modelled fans and regions led. It is a model, not a survey (see below).
 - **TV ratings** (`#ratings/ger`): the most-watched football broadcasts in the UK, Germany, France, Spain and Canada, from English Wikipedia's lists of most-watched broadcasts.
 - **Cups** (`#cups/fa`, `#cups/ec/liverpool`): every final of the FA Cup, Copa del Rey, DFB-Pokal, Coppa Italia and Coupe de France, and of the European Cup/Champions League, Cup Winners' Cup, Fairs Cup, UEFA Cup/Europa League and Conference League: winner, score, runner-up, venue and what else the winner won that season (doubles and trebles), the clubs with the most titles, and one club's finals.
-- **Titles** (`#titles/ita`, `#titles/wc`): every league champion, and the champions of the World Cup, Euros, Copa América, Africa Cup of Nations, Asian Cup and Gold Cup. Sortable by season or by the champion's Elo.
-- **Upsets** (`#upsets`, `#upsets/n`): the 100 biggest upsets by the winner's pregame chance, by competition, start year and team, and the share of league games won by the Elo underdog each season.
+- **Titles** (`#titles/ita`): every league champion, sortable by season or by the champion's era Elo.
+- **Upsets** (`#upsets`): the 100 biggest upsets by the winner's pregame chance, by competition, start year and team, and the share of league games won by the Elo underdog each season.
 
 ## Data
 
@@ -31,7 +31,6 @@ Live: https://zachzc3.github.io/soccer-cross-era-sim/
 | --- | --- | --- |
 | [Soccerverse](https://github.com/schochastics/football-data) by David Schoch (`data/results/games.parquet`) | Every club result in Europe's top flights and the European cups, 1888 to 22 September 2025: dates, clubs, scores, extra time and penalties | ODC-BY 1.0 (attribution) |
 | [openfootball](https://github.com/openfootball) (`england`, `espana`, `deutschland`, `italy`, `france`, `champions-league`) | 2025–26 and 2026–27 results after Soccerverse ends, through 12 October 2026 | CC0 |
-| [martj42/international_results](https://github.com/martj42/international_results) (`results.csv`, `shootouts.csv`, `former_names.csv`) | Every men's international, 30 November 1872 to 17 November 2026, and shootout winners | CC0 |
 | [Wikidata](https://www.wikidata.org) (SPARQL) | Club items; head coaches with start and end dates (P286 and the club's P286/P580/P582); home grounds with their dates (P115), location, capacity and opening and closing years; rivalries (items of the rivalry and derby classes with P1923) | CC0 |
 | Eurostat GISCO, [NUTS 2016](https://ec.europa.eu/eurostat/web/gisco/geodata/statistical-units/territorial-units-statistics) 1:20 million TopoJSON, levels 0 and 3 | The map basemap (`europe.json`) and the fanbase regions (in `fanbase.json`) | © EuroGeographics for the administrative boundaries; reuse allowed with this credit |
 | Eurostat, population on 1 January by NUTS-3 region (`demo_r_pjanaggr3`, 2019) | Each region's population in the fanbase model | CC BY 4.0 |
@@ -43,10 +42,9 @@ Live: https://zachzc3.github.io/soccer-cross-era-sim/
 Club colours, display names, the merges of duplicate Soccerverse names and 24 rivalries Wikidata lacks (marked † on the page) are kept by hand in `scripts/clubs_meta.py` and `scripts/build_extras.py`. Fifteen clubs with no ground in Wikidata are placed at their town by hand (`scripts/build_fanbase.py`). Raw downloads live in `raw/` (git-ignored). No site was scraped; Wikipedia was read through the MediaWiki API with a generic User-Agent, at most 25 titles a request. Soccerverse's README asks users to let the author know they are using the data.
 
 ```
-mkdir -p raw/sv raw/intl raw/of raw/geo raw/wd raw/tv
+mkdir -p raw/sv raw/of raw/geo raw/wd raw/tv
 curl -L -o raw/sv/games.parquet https://raw.githubusercontent.com/schochastics/football-data/master/data/results/games.parquet
 python -I -c "import polars as pl; pl.read_parquet('raw/sv/games.parquet').write_csv('raw/sv/games.csv')"
-for f in results shootouts former_names; do curl -L -o raw/intl/$f.csv https://raw.githubusercontent.com/martj42/international_results/master/$f.csv; done
 B=https://raw.githubusercontent.com/openfootball
 for s in 2025-26 2026-27; do
   curl -L -o raw/of/eng-$s.txt $B/england/master/$s/1-premierleague.txt
@@ -62,7 +60,6 @@ curl -L -o raw/geo/pop3.json "https://ec.europa.eu/eurostat/api/dissemination/st
 cp raw/geo/nuts0_2016.json europe.json
 
 python -I -X utf8 scripts/build.py raw .            # clubs.json, games-{eng,esp,ger,ita,fra}.json, meta.json
-python -I -X utf8 scripts/build_nations.py raw .    # nations.json (and the nation settings in meta.json)
 # Wikidata: run scripts/allclubs.rq at query.wikidata.org and save the CSV as raw/wd/allclubs.csv, then
 python -I -X utf8 scripts/fetch_wikidata.py match   # raw/wd/club_qids.json
 python -I -X utf8 scripts/fetch_wikidata.py facts   # raw/wd/coaches.csv, venues.csv, clubinfo.csv, rivalries.csv
@@ -97,16 +94,9 @@ Bump `DATA_V` in `index.html` whenever a JSON file changes. Polars reads the par
 
 **Goals model.** Each league season gets a Poisson attack/defence fit: home advantage, a three-game prior toward average and opponents' strength taken out. A club's goals rating is its league's mean plus 230 × (attack + defence), on the Elo scale. *Blend* averages it with era Elo.
 
-**The simulation.** The rating gap D (plus home advantage when one side is at home) splits the expected goals as log(λA/λB) = D/230. The constant 230 is a Poisson maximum-likelihood fit to every big-five game since 1950. Their total is the scoring setting: today's big-five average (2.87 goals a game), or either team's league that season (4.4 in 1888–89). Goals are drawn from Poisson distributions. In a knockout, a draw gets 30 minutes of extra time (a third of each side's rate), then a coin-flip shootout. National teams use their end-of-year Elo with the same formula; their total is the average of all internationals that year.
+**The simulation.** The rating gap D (plus home advantage when one side is at home) splits the expected goals as log(λA/λB) = D/230. The constant 230 is a Poisson maximum-likelihood fit to every big-five game since 1950. Their total is the scoring setting: today's big-five average (2.87 goals a game), or either team's league that season (4.4 in 1888–89). Goals are drawn from Poisson distributions. In a knockout, a draw gets 30 minutes of extra time (a third of each side's rate), then a coin-flip shootout.
 
 **Seasons.** A season runs July to June, keyed by the year it began. In the COVID summer of 2020, league games until 15 August and cup games until 23 August count as 2019–20. Tables come from the results (points, then goal difference, then goals). Point deductions and stripped titles are not applied, so Juventus keep 2004–05 and 2005–06 and Marseille 1992–93 here. Penalty winners of drawn European finals are kept by hand in the page.
-
-**National-team Elo** follows the World Football Elo Ratings method:
-
-- K is 60 for World Cup finals and 50 for continental finals and the Confederations Cup. It is 40 for qualifiers and the Nations Leagues, 30 for other tournaments and 20 for friendlies. The same margin multiplier applies.
-- Home advantage is 100 and ratings never regress.
-- A team's first rating is 1500 before 1920 and 1350 after. States that broke away from Yugoslavia, the Soviet Union and Czechoslovakia since 1990 start 150 below their parent. The Czech Republic and Serbia carry on Czechoslovakia's and Yugoslavia's ratings, and Russia carries on the Soviet Union's and the CIS's; the page shows "Soviet Union" for 1924–91 and "West Germany" for 1949–90.
-- A tournament's champion is the winner of its last match, or the leader of a final round-robin (1950: Uruguay). Editions are told apart by gaps of more than 120 days.
 
 **Managers.** Wikidata records head coaches with dates, sometimes only the year (1 January). A spell entered twice is merged, keeping the precise date. A spell with no end runs to the next spell's start, or to today if it began in 2016 or later; otherwise it is dropped. A spell ends where the club's next spell begins, so each game counts for one manager. Coverage is good for famous clubs and recent decades and patchy elsewhere, for example Manchester United in the 1970s.
 

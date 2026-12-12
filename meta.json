@@ -29,13 +29,5 @@
 "fra": "Ligue 1"
 },
 "nclubs": 2804,
-"ngames": 690584,
-"nations": {
-"HFA": 100,
-"d0": "1872-01-01",
-"games": 48495,
-"lastDate": "2026-11-17",
-"teams": 224,
-"Tmodern": 2.723
-}
+"ngames": 690584
 }
