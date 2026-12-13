@@ -117,7 +117,7 @@ footer{color:var(--mute);font-size:13px}
 @media(max-width:760px){.pick,.teams,.grid2{grid-template-columns:minmax(0,1fr)}.vs{padding:0;text-align:center}.tm.b{grid-template-columns:minmax(0,1fr) auto;text-align:left}.tm.b .sc{order:0}.facts,.facts.six{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}.efig{height:320px}}
 </style>
 <script>/* bump DATA_V whenever a .json data file changes, so browsers fetch the new copy */
-const DATA_V='20261212e';</script>
+const DATA_V='20261212f';</script>
 </head>
 <body>
 <header class="band" style="padding-bottom:0"><div class="wrap">
@@ -310,7 +310,9 @@ const slug=s=>s.normalize('NFKD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/
 const sLab=s=>`${s}–${String((s+1)%100).padStart(2,'0')}`;
 const tn=i=>i<NT?CL.teams[i].nm:CL.others[i-NT];
 const tc=i=>i<NT?CL.teams[i].c1:'#888';
-const logoSrc=i=>i<NT&&LOGO.has(CL.teams[i].id)?`logos/${CL.teams[i].id}.png?v=${DATA_V}`:null;
+// big-five clubs by id; European cup opponents as o-<slug of "Name (Country)">; cup finalists named only, as c-<slug>
+const logoSrc=i=>{const id=i<NT?CL.teams[i].id:'o-'+slug(CL.others[i-NT]);return LOGO.has(id)?`logos/${id}.png?v=${DATA_V}`:null};
+const nameLogo=nm=>LOGO.has('c-'+slug(nm))?`<img class="lg" src="logos/c-${slug(nm)}.png?v=${DATA_V}" alt="" loading="lazy">`:'';
 const sw=i=>{const s=logoSrc(i);return s?`<img class="lg" src="${s}" alt="" loading="lazy">`:`<span class="sw" style="background:${tc(i)}"></span>`};
 // cup wins of a club: [[comp key, season], ...]; dom = its country's cup
 const cupWins=(ti,kinds)=>{const out=[];for(const c of CUPS){if(kinds&&!kinds.includes(c.k))continue;for(const [s,won] of (c.byClub&&c.byClub[ti])||[])if(won)out.push([c.k,s])}return out};
@@ -947,14 +949,14 @@ function cupCombo(ti,s,skip){
 function routeCup(p){
   const k=CUPX[p[0]]?p[0]:'fa',c=CUPX[k],ti=p[1]&&TIX[p[1]]!=null?TIX[p[1]]:-1;$('cuK').value=k;$('cuTeam').value=ti>=0?p[1]:'';
   if(ti>=0)document.documentElement.style.setProperty('--a',CL.teams[ti].c1);
-  const cell=(i,nm,s)=>i>=0?`${sw(i)}<a class="tlk" href="#${SX[i+'|'+s]?`season/c/${CL.teams[i].id}/${s}`:`team/c/${CL.teams[i].id}`}">${esc(nm)}</a>`:esc(nm);
+  const cell=(i,nm,s)=>i>=0&&i<NT?`${sw(i)}<a class="tlk" href="#${SX[i+'|'+s]?`season/c/${CL.teams[i].id}/${s}`:`team/c/${CL.teams[i].id}`}">${esc(nm)}</a>`:(i>=NT&&logoSrc(i)?sw(i):nameLogo(nm))+esc(nm);
   const rows=c.f.filter(f=>ti<0||f[2]===ti||f[4]===ti).slice().reverse();
   $('cuH').textContent=c.name+(ti>=0?`: ${CL.teams[ti].nm}`:'');
   $('cuTbl').innerHTML=`<thead><tr><th class="l">Season</th><th class="l">Winner</th><th>Score</th><th class="l">Runner-up</th><th class="l">Venue</th><th class="l">Also won</th></tr></thead><tbody>${rows.map(f=>{const combo=cupCombo(f[2],f[0],k);const n=combo.length+1;return `<tr class="${ti>=0&&f[2]===ti?'me':''}"><td class="l">${sLab(f[0])}</td><td class="l">${cell(f[2],f[1],f[0])}</td><td>${esc(f[5])}</td><td class="l">${cell(f[4],f[3],f[0])}</td><td class="l" style="white-space:normal;font-size:13px;color:var(--mute)">${esc(f[6])}</td><td class="l">${combo.length?`${n>=3?'<span class="badge">Treble</span> ':n===2?'<span class="badge">Double</span> ':''}${combo.join(', ')}`:''}</td></tr>`}).join('')}</tbody>`;
   $('cuNote').textContent=`${c.f.length} finals, ${sLab(c.f[0][0])} to ${sLab(c.f[c.f.length-1][0])}, from English Wikipedia’s list of finals. Two-legged finals and replays show each game’s score in order; a level score was settled by extra time, a replay, away goals or penalties. Clubs outside the five leagues, and those that never reached their top flight, are named without a link. “Also won” counts the winner’s league title, domestic cup and European Cup in the same season.`;
   const cnt=new Map();for(const f of c.f){for(const [i,nm,won] of [[f[2],f[1],1],[f[4],f[3],0]]){const key=i>=0?'i'+i:'n'+nm;const x=cnt.get(key)||{i,nm,w:0,l:0,last:0};won?x.w++:x.l++;if(won)x.last=Math.max(x.last,f[0]);cnt.set(key,x)}}
   const cs=[...cnt.values()].filter(x=>x.w).sort((a,b)=>b.w-a.w||b.l-a.l||b.last-a.last);
-  $('cuCount').innerHTML=`<thead><tr><th class="l">Club</th><th>Won</th><th>Lost finals</th><th>Last won</th></tr></thead><tbody>${cs.map(x=>`<tr data-h="${x.i>=0?`cups/${k}/${CL.teams[x.i].id}`:''}" class="${x.i===ti&&ti>=0?'sel':''}"><td class="l">${x.i>=0?sw(x.i)+esc(CL.teams[x.i].nm):esc(x.nm)}</td><td>${x.w}</td><td>${x.l}</td><td>${sLab(x.last)}</td></tr>`).join('')}</tbody>`;
+  $('cuCount').innerHTML=`<thead><tr><th class="l">Club</th><th>Won</th><th>Lost finals</th><th>Last won</th></tr></thead><tbody>${cs.map(x=>`<tr data-h="${x.i>=0?`cups/${k}/${CL.teams[x.i].id}`:''}" class="${x.i===ti&&ti>=0?'sel':''}"><td class="l">${x.i>=0?sw(x.i)+esc(CL.teams[x.i].nm):nameLogo(x.nm)+esc(x.nm)}</td><td>${x.w}</td><td>${x.l}</td><td>${sLab(x.last)}</td></tr>`).join('')}</tbody>`;
   const dbl=c.f.filter(f=>f[2]>=0&&f[2]<NT&&(ti<0||f[2]===ti)).map(f=>({f,combo:cupCombo(f[2],f[0],k)})).filter(x=>x.combo.length).reverse();
   $('cuDblCard').hidden=!dbl.length;
   $('cuDblH').textContent=c.kind==='dom'?'Doubles and trebles':'Won with a league or cup';
