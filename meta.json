@@ -3,8 +3,8 @@
 "REG": 0.2,
 "c": 230,
 "d0": "1888-01-01",
-"lastDate": "2026-10-12",
-"Tmodern": 2.873,
+"lastDate": "2026-12-21",
+"Tmodern": 2.866,
 "offsets": {
 "eng": 17,
 "esp": 25,
@@ -29,5 +29,5 @@
 "fra": "Ligue 1"
 },
 "nclubs": 2804,
-"ngames": 690584
+"ngames": 691166
 }

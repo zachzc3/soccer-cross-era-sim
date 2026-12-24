@@ -1,6 +1,6 @@
 """Build the club data: Elo for every European top-flight club, tables and ratings for the big five.
 
-python -I scripts/build.py raw .      (raw/sv/games.csv, raw/of/*.txt -> clubs.json, games-*.json, meta.json)
+python -I scripts/build.py raw .      (raw/sv/games.csv, raw/of/*.txt, raw/espn.csv -> clubs.json, games-*.json, meta.json)
 
 Elo runs over every European top-flight league and the European cups in Soccerverse (ODC-BY),
 so the five leagues sit on one scale through their clubs' European matches. Only the five
@@ -49,7 +49,7 @@ def load():
                 idents[m.group(2)][m.group(1)] = t
     seen = {(g[0], g[1], g[2]) for g in games if g[0] > datetime.date(2025, 7, 1)}
     unmatched = set()
-    files = [(f'{k}-{s}.txt', COMP2LG_INV[k], int(s[:4])) for k in ('eng', 'esp', 'ger', 'ita', 'fra') for s in ('2025-26', '2026-27')]
+    files = [(f'{k}-{s}.txt', COMP2LG_INV[k], int(s[:4])) for k in ('eng', 'esp', 'ger', 'ita', 'fra') for s in ('2025-26',)]
     files.append(('cl-2025-26.txt', 'UEFA CL', 2025))
     added = 0
     for fn, comp, y in files:
@@ -80,6 +80,17 @@ def load():
     if unmatched:
         print('unmatched openfootball names:', sorted(unmatched))
     print('openfootball games added:', added)
+    # ESPN from 2026-27 on (scripts/espn.py), already under Soccerverse's names
+    p, n = os.path.join(RAW, 'espn.csv'), len(games)
+    if os.path.exists(p):
+        known = {t for g in games for t in (g[1], g[2])}
+        for r in csv.DictReader(open(p, encoding='utf-8')):
+            for t in (r['home'], r['away']):
+                if t not in known:
+                    raise SystemExit(f'{t} in espn.csv is not a Soccerverse club')
+            games.append([datetime.date.fromisoformat(r['date']), r['home'], r['away'], int(r['gh']), int(r['ga']),
+                          r['full_time'], r['competition']])
+    print('ESPN games added:', len(games) - n)
     games.sort(key=lambda g: (g[0], g[6], g[1]))
     return games
 
@@ -161,6 +172,8 @@ def prepare(games):
             by[(g[6], g[7])].append(i)
     for k, ix in by.items():
         lastd = max(games[i][0] for i in ix)
+        if k[1] >= 2025 and lastd < datetime.date(k[1] + 1, 5, 15):
+            continue                    # a cup still being played: its last match day so far isn't the final
         for i in ix:
             g = games[i]
             if (lastd - g[0]).days <= 3:

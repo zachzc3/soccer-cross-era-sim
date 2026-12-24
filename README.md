@@ -30,7 +30,8 @@ Live: https://zachzc3.github.io/soccer-cross-era-sim/
 | Source | Used for | License |
 | --- | --- | --- |
 | [Soccerverse](https://github.com/schochastics/football-data) by David Schoch (`data/results/games.parquet`) | Every club result in Europe's top flights and the European cups, 1888 to 22 September 2025: dates, clubs, scores, extra time and penalties | ODC-BY 1.0 (attribution) |
-| [openfootball](https://github.com/openfootball) (`england`, `espana`, `deutschland`, `italy`, `france`, `champions-league`) | 2025–26 and 2026–27 results after Soccerverse ends, through 12 October 2026 | CC0 |
+| [openfootball](https://github.com/openfootball) (`england`, `espana`, `deutschland`, `italy`, `france`, `champions-league`) | 2025–26 results after Soccerverse ends | CC0 |
+| ESPN's public scoreboard API (`site.api.espn.com`, read by `scripts/espn.py`) | 2026–27 league and Champions League results through 21 December 2026 | Scores are facts; not openly licensed |
 | [Wikidata](https://www.wikidata.org) (SPARQL) | Club items; head coaches with start and end dates (P286 and the club's P286/P580/P582); home grounds with their dates (P115), location, capacity and opening and closing years; rivalries (items of the rivalry and derby classes with P1923) | CC0 |
 | Eurostat GISCO, [NUTS 2016](https://ec.europa.eu/eurostat/web/gisco/geodata/statistical-units/territorial-units-statistics) 1:20 million TopoJSON, levels 0 and 3 | The map basemap (`europe.json`) and the fanbase regions (in `fanbase.json`) | © EuroGeographics for the administrative boundaries; reuse allowed with this credit |
 | Eurostat, population on 1 January by NUTS-3 region (`demo_r_pjanaggr3`, 2019) | Each region's population in the fanbase model | CC BY 4.0 |
@@ -47,7 +48,7 @@ mkdir -p raw/sv raw/of raw/geo raw/wd raw/tv
 curl -L -o raw/sv/games.parquet https://raw.githubusercontent.com/schochastics/football-data/master/data/results/games.parquet
 python -I -c "import polars as pl; pl.read_parquet('raw/sv/games.parquet').write_csv('raw/sv/games.csv')"
 B=https://raw.githubusercontent.com/openfootball
-for s in 2025-26 2026-27; do
+for s in 2025-26; do
   curl -L -o raw/of/eng-$s.txt $B/england/master/$s/1-premierleague.txt
   curl -L -o raw/of/esp-$s.txt $B/espana/master/$s/1-liga.txt
   curl -L -o raw/of/ger-$s.txt $B/deutschland/master/$s/1-bundesliga.txt
@@ -60,6 +61,7 @@ curl -L -o raw/geo/nuts3_2016.json https://gisco-services.ec.europa.eu/distribut
 curl -L -o raw/geo/pop3.json "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/demo_r_pjanaggr3?format=JSON&time=2019&sex=T&age=TOTAL&unit=NR&lang=en"
 cp raw/geo/nuts0_2016.json europe.json
 
+python -I -X utf8 -c "import sys; sys.path.insert(0,'scripts'); import espn; espn.fetch(2026,'raw/espn.csv')"
 python -I -X utf8 scripts/build.py raw .            # clubs.json, games-{eng,esp,ger,ita,fra}.json, meta.json
 # Wikidata: run scripts/allclubs.rq at query.wikidata.org and save the CSV as raw/wd/allclubs.csv, then
 python -I -X utf8 scripts/fetch_wikidata.py match   # raw/wd/club_qids.json
@@ -78,6 +80,8 @@ python -I -X utf8 scripts/fetch_crests.py cups      # crests for cup finalists o
 python -I -X utf8 scripts/build_fanbase.py raw/geo  # fanbase.json
 python -I -X utf8 scripts/build_tv.py raw/tv        # tv.json (raw/tv: the MediaWiki API answers for the lists above)
 ```
+
+**Weekly refresh:** `python -I -X utf8 scripts/refresh.py` updates the current season from a fresh clone; the steps are in [REFRESH.md](REFRESH.md).
 
 Bump `DATA_V` in `index.html` whenever a JSON file changes. Polars reads the parquet file (pyarrow is not needed). Run the scripts with `-X utf8` on Windows.
 
@@ -119,7 +123,7 @@ The model's known weakness is London. Greater London's nine million people are s
 
 ## Known gaps
 
-- Soccerverse's last game is 22 September 2025, and openfootball fills in from there. One 2026–27 promoted club in its files (SV 07 Elversberg) does not match a Soccerverse club, so its games are skipped.
+- Soccerverse's last game is 22 September 2025; openfootball fills in the rest of 2025–26, and ESPN has 2026–27, since openfootball stopped updating that season in the autumn of 2026. One promoted club, SV Elversberg, has no Soccerverse history, so its games are skipped and the 2026–27 Bundesliga table is missing them.
 - A few Soccerverse rows record a shootout in the score. The 1999–2000 UEFA Cup final appears as Galatasaray 4–1 Arsenal, and the 2022–23 Europa League final as a 1–1 draw with no shootout; the page names Sevilla by hand.
 - Cup finals come from Wikipedia's lists, not from the game data (Soccerverse has no domestic cups and no Cup Winners' Cup), so domestic cup and Cup Winners' Cup games are not in Elo; European Cup, Fairs Cup and UEFA Cup games are (the Conference League's are not yet). The 1904 Copa del Rey, won by walkover, has no final in the list's scores and is left out. Finalists outside the five leagues are named without a link.
 - Five early or minor clubs have no Wikidata match (Andrea Doria, Atlético Tetuán, CA Paris, Cultural Leonesa, VfB Leipzig), so they have no managers or ground.
